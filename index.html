@@ -4144,6 +4144,8 @@ function renderStepSave(s1, hasSavings){
     <div class="rep-narrative">남은 기간 메인 사업장 경비를 1천만원씩 늘린다고 가정하면, 1억원을 더 쓸 때 세금이 <b>${won(taxMax)}원</b>${insOn?`, 대표자 보험료가 연 <b>${won(allMax-taxMax)}원</b> 줄어 실질 절세는 <b>${won(allMax)}원</b>`:''}(추가 경비의 ${pct(allMax/STEP_SAVE_MAX)})입니다.
     ${chg ? `세율 구간이 내려가는 지점(▼ 표시 행)부터 절세율이 낮아지므로 앞 구간의 경비 효과가 가장 큽니다${best?` (최고 ${pct(best.stepRate)})`:''}.` : `1억원까지 같은 세율 구간이라 1천만원마다 실질 절세율이 약 ${pct(tot(rows[1])/STEP_SAVE_UNIT)}로 일정합니다.`}
     세금 절세율이 세율보다 낮게 나오면 세액감면(감면율만큼 감면액도 함께 줄어듦)이 반영된 결과입니다.
+    ${penOn ? (()=>{ const capY = INS_PENSION_CAP*12; const first = rows.findIndex((r,i)=> i && r0.pension - r.pension > 0);
+      return r0.pension>0 && first!==1 ? `<br><b>국민연금</b>은 월 소득 ${won(INS_PENSION_CAP)}원(연 ${won(capY)}원)이 상한이라, 사업소득이 이보다 많으면 경비를 늘려도 연금보험료는 상한액 그대로입니다. ${first>0 ? `이 사업장은 <b>+${won(rows[first].x)}</b>부터 사업소득이 상한 아래로 내려가 연금보험료가 줄기 시작합니다.` : '1억원을 더 써도 상한 위라 연금보험료는 줄지 않습니다.'}` : ''; })() : ''}
     ${insOn?`<br><span style="color:var(--sub);font-size:12px;">※ 보험료: 올해 소득이 <b>다음 해 보험료</b>에 반영됩니다(지역가입자 11월 고지분부터, 사업장 대표자는 5월 소득 신고 후 정산). 건강보험 7.19% + 장기요양 0.9448%(소득 대비)${penOn?`, 국민연금 ${(INS_PENSION_RATE*100).toFixed(1)}%(기준소득월액 상한 ${won(INS_PENSION_CAP)}원 — 월 소득이 상한을 넘으면 경비를 늘려도 연금보험료는 그대로)`:''}. 대표자는 사용자 부담분 없이 전액 본인 부담입니다. ${penOn?'국민연금은 줄면 나중에 받는 연금도 줄어드는 점을 함께 안내합니다.':''}</span>`:''}
     <br><span style="color:var(--sub);font-size:12px;">※ 실제 사업에 필요한 지출만 경비로 인정됩니다. 실질 절세보다 지출액이 항상 크므로(실질 자기부담 열), 필요한 지출을 앞당기거나 빠뜨린 증빙을 챙기는 용도로 참고하세요. 공동사업은 지분대로 안분해 구성원별로 계산해 합산했습니다.</span></div>`;
 }
