@@ -775,6 +775,20 @@ table.emp-table td.dim{color:#bbb;}
           <option value="500000000">3호 · 5억원 (임대·전문과학기술·보건·교육·개인서비스 등)</option></select>
       </div>
     </div>
+    <div class="grid cols-4" style="margin-top:12px;">
+      <div class="field">
+        <label>세액감면 선택(메인 사업장)</label>
+        <select id="redKind"><option value="sme" selected>중소기업특별세액감면 (조특법 §7)</option><option value="startup">창업중소기업 세액감면 (조특법 §6)</option></select>
+      </div>
+      <div class="field startup-only" style="display:none;">
+        <label>창업감면율(%)</label>
+        <select id="startupRate"><option value="100">100%</option><option value="75">75%</option><option value="50" selected>50%</option><option value="25">25%</option><option value="0">0% (감면기간 경과·대상 아님)</option></select>
+      </div>
+      <div class="field startup-only" style="display:none;grid-column:span 2;">
+        <label>창업감면 확인</label>
+        <div id="startupInfo" style="font-size:12px;color:var(--sub);line-height:1.55;padding-top:4px;"></div>
+      </div>
+    </div>
     <div style="margin-top:14px;">
       <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px;">과거 2개년 종합소득세 신고 결과 <span style="font-weight:400;color:var(--sub);font-size:12px;">(보고서 첫 장 비교표용 · 메인 사업장 기준, 신고서 기준으로 입력)</span></div>
       <div id="pastTaxSingle">
@@ -1202,7 +1216,7 @@ table.emp-table td.dim{color:#bbb;}
           </ul>
         </div>
         <div class="checklist-card" id="smeCard">
-          <h3><span class="ico c6">🏷️</span>중소기업특별세액감면 · 소기업 기준과 장수성실중소기업</h3>
+          <h3 id="smeCardTitle"><span class="ico c6">🏷️</span>중소기업특별세액감면 · 소기업 기준과 장수성실중소기업</h3>
           <ul id="smeChecklist"></ul>
           <div class="law">근거: 조특법 §7, 같은 법 시행령 §6⑤, 중소기업기본법 시행령 별표 3</div>
         </div>
@@ -1311,6 +1325,23 @@ function reductionRateFor(biz, size, region, long){
   return base * (long ? 1.1 : 1);
 }
 function bizLongOn(){ return document.getElementById('bizLong').value.startsWith('예'); }
+/* 메인 사업장 세액감면: §7 중특감면 또는 §6 창업중소기업 세액감면(둘 중 하나 선택 — 조특법 §127⑤ 동일 사업장 감면 중복 배제).
+   창업감면율은 창업 시기·지역·청년 여부·업종에 따라 달라 직접 선택. 감면율 100%는 최저한세 적용 제외(조특법 §132). */
+function startupOn(){ const el=document.getElementById('redKind'); return !!el && el.value==='startup'; }
+function mainRedRate(){
+  if (startupOn()) return (Number(document.getElementById('startupRate').value)||0)/100;
+  return reductionRateFor(document.getElementById('bizType').value, document.getElementById('bizSize').value, document.getElementById('bizRegion').value, bizLongOn());
+}
+function mainRedLabel(){ return startupOn() ? '창업중소기업 세액감면' : '중소기업특별세액감면'; }
+function redLabelAll(){ return startupOn() ? (state.extraBiz.length ? '세액감면 (창업 §6 + 중특 §7)' : '창업중소기업 세액감면') : '중소기업특별세액감면'; }
+function redLawAll(){ return startupOn() ? (state.extraBiz.length ? '조특법 §6(메인)·§7(서브)' : '조특법 §6') : '조특법 §7'; }
+/* 창업감면 기간: 창업 후 최초로 소득이 발생한 과세연도부터 5년(소득 미발생 시 창업 후 5년째 과세연도부터) — 개업연도 기준으로 몇 년차인지 안내 */
+function startupInfo(){
+  const o = document.getElementById('openDate').value; const {N} = getYears();
+  const oy = o ? Number(o.slice(0,4)) : null;
+  const yr = oy ? N - oy + 1 : null;
+  return { oy, yr, post2025: oy!=null && oy>=2025, over: yr!=null && yr>5 };
+}
 
 /* ============================================================
    2. 종합소득세율 (소득세법 §55) / 개인지방소득세는 10분의 1로 정확히 스케일됨
@@ -2215,7 +2246,7 @@ function computeTax(inc, get){
   const ratioDenomRaw = Math.max(bizIncomeTotal,0) + otherIncomeSum + (finGross>20000000?finOver:0);
   const ratioDenom = ratioDenomRaw>0 ? ratioDenomRaw : 0;
   const bizList = [{
-    income: mainBizIncome,
+    income: mainBizIncome, main:true,
     bizType: document.getElementById('bizType').value,
     bizSize: document.getElementById('bizSize').value,
     bizRegion: document.getElementById('bizRegion').value
@@ -2223,17 +2254,21 @@ function computeTax(inc, get){
     income: inc.extraBizIncomes[i]||0, bizType:b.bizType, bizSize:b.bizSize, bizRegion:b.bizRegion
   })));
   const long = bizLongOn();
-  let reductionRaw = 0;
+  let reductionRaw = 0, startupRaw = 0;
+  const stOn = startupOn(), mainRate = mainRedRate();
   const bizReductionDetail = [];
   bizList.forEach(b=>{
     const share = ratioDenom>0 ? Math.max(b.income,0)/ratioDenom : 0;
-    const rate = reductionRateFor(b.bizType, b.bizSize, b.bizRegion, long);
+    const rate = b.main ? mainRate : reductionRateFor(b.bizType, b.bizSize, b.bizRegion, long);
     const amt = calcTax * share * rate;
-    reductionRaw += amt;
-    bizReductionDetail.push({...b, share, rate, amt});
+    if (b.main && stOn) startupRaw += amt; else reductionRaw += amt;
+    bizReductionDetail.push({...b, share, rate, amt, kind: (b.main && stOn) ? 'startup' : 'sme'});
   });
-  const cap = Math.max(100000000 - get('decreasedEmp')*5000000, 0);
-  const reductionGross = Math.min(reductionRaw, cap);
+  const cap = Math.max(100000000 - get('decreasedEmp')*5000000, 0);   // §7 한도(1억원 − 감소인원 × 500만원)
+  const smeGross = Math.min(reductionRaw, cap);
+  const startupGross = Math.min(startupRaw, 500000000);               // §6 한도 5억원(2025년 이후 창업분)
+  const reductionGross = smeGross + startupGross;
+  const startupMinFree = (stOn && mainRate>=1) ? startupGross : 0;    // 100% 감면분은 최저한세 적용 제외
 
   // 통합고용세액공제(당기·이월) - 최저한세·농특세 대상
   const empCredit = get('empCredit'), empCreditCarry = get('empCreditCarry');
@@ -2252,7 +2287,7 @@ function computeTax(inc, get){
   const minTaxCalc = taxWithFin(minTaxBase, finGross).tax * bizShareAll;
   const minTax = Math.min(minTaxCalc,30000000)*0.35 + Math.max(minTaxCalc-30000000,0)*0.45;
   const minTaxRoom = Math.max(calcTax*bizShareAll - minTax, 0);
-  const minTaxSubject = reductionGross + carryPool;
+  const minTaxSubject = reductionGross - startupMinFree + carryPool;
   const minTaxExcluded = minTaxOn ? Math.max(minTaxSubject - minTaxRoom, 0) : 0;
   const exclEmp = Math.min(minTaxExcluded, carryPool);
   const exclReduction = minTaxExcluded - exclEmp;
@@ -2286,7 +2321,7 @@ function computeTax(inc, get){
   return { dedBasic, dedPension, dedYellow, dedOther, comboDeduction,
     yuPaid: yu.paid, yuLimit: yu.limit, yuCap: yu.cap, yuOver: yu.over,
     taxBase, calcTax, methodUsed, rate: marginalRate(taxBase),
-    reductionGross, reduction, creditItems, otherCreditsRaw, otherCredit,
+    reductionGross, reduction, smeGross, startupGross, startupMinFree, creditItems, otherCreditsRaw, otherCredit,
     empCredit, empCreditCarry, empTotal, empUsed, socialCredit, socialUsed, poolUsed, empCarryNext, totalCredit,
     minTaxOn, minTaxCalc, minTax, minTaxRoom, minTaxSubject, minTaxExcluded, exclEmp, exclReduction,
     penalty, decided, localDecided, ruralTax, totalBurden,
@@ -2296,7 +2331,7 @@ function computeTax(inc, get){
 
 /* 공동사업: 구성원별 세액 결과를 합산 */
 const TAX_SUM_KEYS = ['dedBasic','dedPension','dedYellow','dedOther','comboDeduction','yuPaid','yuLimit','yuCap','yuOver','taxBase','calcTax',
-  'reductionGross','reduction','otherCreditsRaw','otherCredit','empCredit','empCreditCarry','empTotal','empUsed','socialCredit','socialUsed','poolUsed','empCarryNext','totalCredit',
+  'reductionGross','reduction','smeGross','startupGross','startupMinFree','otherCreditsRaw','otherCredit','empCredit','empCreditCarry','empTotal','empUsed','socialCredit','socialUsed','poolUsed','empCarryNext','totalCredit',
   'minTaxCalc','minTax','minTaxRoom','minTaxSubject','minTaxExcluded','exclEmp','exclReduction','penalty','decided','localDecided','ruralTax','totalBurden',
   'midterm','withhold','withholdLocal','prepaid','netPayable'];
 function mergeTax(results, inc){
@@ -2568,16 +2603,24 @@ function renderYuHint(sc){
   el.innerHTML = `공제액 = 납입액과 구간별 한도 중 적은 금액 (조특법 §86의3①, 사업소득 4천만원 이하 600만원 · 6천만원 이하 500만원 · 1억원 이하 400만원 · 초과 200만원)<br>` + lines.join('<br>');
 }
 
+function renderStartupInfo(){
+  const on = startupOn();
+  document.querySelectorAll('.startup-only').forEach(el=> el.style.display = on ? '' : 'none');
+  const box = document.getElementById('startupInfo'); if (!box || !on) return;
+  const i = startupInfo(); const {N} = getYears();
+  const lines = [];
+  if (!i.oy) lines.push('<b style="color:#9E3B33;">STEP 1 개업일을 입력하면 감면 연차를 확인합니다.</b>');
+  else lines.push(`개업 ${i.oy}년 → ${N}년은 개업 <b>${i.yr}년차</b>. 감면기간은 최초 소득 발생 과세연도부터 5년(조특법 §6①)${i.over?' — <b style="color:#9E3B33;">5년이 지났을 수 있으니 최초 소득 발생연도를 확인하세요</b>':''}`);
+  lines.push('메인 사업장은 §7 중특감면 대신 창업감면 적용(동일 사업장 감면 중복 배제, §127⑤). 서브 사업장은 §7 그대로. 감면율 100%면 최저한세 적용 제외');
+  if (i.post2025) lines.push('<b>2025년 이후 창업분</b>: 통합고용세액공제 등과 중복 적용 제한 여부 확인(§127④), 감면 한도 5억원');
+  box.innerHTML = lines.map(x=> '· '+x).join('<br>');
+}
 function renderAll(){
   try{
     updateYearLabels();
-    const rate = reductionRateFor(
-      document.getElementById('bizType').value,
-      document.getElementById('bizSize').value,
-      document.getElementById('bizRegion').value,
-      bizLongOn()
-    );
-    document.getElementById('rateDisplay').textContent = (rate*100).toFixed(1)+'%';
+    const rate = mainRedRate();
+    document.getElementById('rateDisplay').textContent = (startupOn() ? '창업감면 ' : '') + (rate*100).toFixed(1)+'%';
+    renderStartupInfo();
 
     const sc = buildScenarios();
     const s1 = sc[0].s;
@@ -2828,7 +2871,7 @@ function renderIncomePreview(s){
   othInput.disabled = othAuto;
   if (othAuto) othInput.value = fmtMoney(othExp);
   set('imBizRev', won(s.sales));               set('imBizExp', won(s.sales - s.mainBizIncome)); set('imBizInc', won(s.mainBizIncome));
-  set('imBizSet', '메인 설정(STEP 1) · 감면율 ' + document.getElementById('rateDisplay').textContent);
+  set('imBizSet', '메인 설정(STEP 1) · ' + (startupOn()?'창업감면율 ':'감면율 ') + document.getElementById('rateDisplay').textContent);
   state.extraBiz.forEach(b=>{ set('xbInc_'+b.id, won(b.income)); set('xbSum_'+b.id, won(b.income)); });
   set('imRentInc', won(s.rentalIncomeRaw));
   set('imWageExp', won(s.wageDeduction));      set('imWageInc', won(s.wageIncome));
@@ -2860,7 +2903,7 @@ function scenarioCardHTML(title, desc, s, cls){
     <div class="kv"><span class="l">종합소득금액</span><span class="v">${won(s.incomeTotal)}원</span></div>
     <div class="kv"><span class="l">종합소득 과세표준</span><span class="v">${won(s.taxBase)}원</span></div>
     <div class="kv"><span class="l">산출세액</span><span class="v">${won(s.calcTax)}원</span></div>
-    <div class="kv"><span class="l">중소기업특별세액감면</span><span class="v">${s.reduction?'-':''}${won(s.reduction)}원</span></div>
+    <div class="kv"><span class="l">${redLabelAll()}</span><span class="v">${s.reduction?'-':''}${won(s.reduction)}원</span></div>
     <div class="kv"><span class="l">세액공제 합계</span><span class="v">${(s.otherCredit+s.poolUsed)?'-':''}${won(s.otherCredit+s.poolUsed)}원</span></div>
     ${minRow}
     <div class="kv"><span class="l">결정세액(종합소득세)</span><span class="v">${won(s.decided)}원</span></div>
@@ -3340,7 +3383,7 @@ function buildTaxTable(sc, pvOverride){
   h += row('strong', '과세표준', s=> won(s.taxBase), sc[0].s.methodUsed + (pv&&pv.taxBase!==null ? ` · ${pv.year}년은 사업소득금액−이월결손금−소득공제로 추정` : ''), pv&&pv.taxBase);
   h += row('', '(×) 세율', s=> s.rate==null ? '구성원별' : (s.rate*100).toFixed(0)+'%', '소득세법 §55', pv&&pv.rate55!=null ? (pv.rate55*100).toFixed(0)+'%' : (pv&&pv.coopSum ? '구성원별' : null));
   h += row('strong', '산출세액', s=> won(s.calcTax), '', pv&&pv.calcTax);
-  h += row('', '중소기업특별세액감면', s=> won(s.reduction), '조특법 §7');
+  h += row('', redLabelAll(), s=> won(s.reduction), redLawAll());
   sc[0].s.creditItems.forEach((c,i)=>{
     const pvv = pv && c.id ? pv[c.id] : null;
     if (sc.some(x=> x.s.creditItems[i].amt) || pvv) h += row('', c.label, s=> won(s.creditItems[i].amt), '', pvv);
@@ -3576,6 +3619,18 @@ function renderSmeCard(sc){
   const rate = reductionRateFor(bizType, size, region, long);
   const {N} = getYears();
   const chk = s1.incomeTotal<=100000000;
+  const ttl = document.getElementById('smeCardTitle');
+  if (ttl) ttl.innerHTML = '<span class="ico c6">🏷️</span>' + (startupOn() ? '창업중소기업 세액감면 · 감면기간과 유의사항' : '중소기업특별세액감면 · 소기업 기준과 장수성실중소기업');
+  if (startupOn()){
+    const i = startupInfo(); const srate = mainRedRate();
+    ul.innerHTML = `
+    <li><b>창업중소기업 세액감면 적용</b> (조특법 §6) — 메인 사업장 감면율 <b>${(srate*100).toFixed(0)}%</b>. 같은 사업장에는 중소기업특별세액감면(§7)을 함께 받을 수 없어 둘 중 유리한 하나를 적용합니다(§127⑤). 이 사업장에 §7을 적용했다면 감면율은 ${(rate*100).toFixed(1)}%입니다.</li>
+    <li><b>감면기간</b> — 창업 후 최초로 소득이 발생한 과세연도와 그 다음 4년(총 5년). ${i.oy ? `개업 ${i.oy}년 → ${N}년은 개업 ${i.yr}년차${i.over?' <b style="color:#9E3B33;">(5년 경과 가능 — 최초 소득 발생연도 확인 필요)</b>':''}` : '개업일 미입력'}. 감면기간이 끝나면 다음 연도부터 §7 중특감면으로 바뀌어 세금이 늘 수 있습니다.</li>
+    <li><b>최저한세</b> — 감면율 100%면 최저한세 적용 제외, 50%·75% 등은 최저한세 대상(§132). <b>농어촌특별세</b>는 부과되지 않는 감면으로 계산했습니다.</li>
+    ${i.post2025 ? '<li><b>2025년 이후 창업분</b> — 감면 한도 5억원, 통합고용세액공제 등 세액공제와의 중복 적용 제한(§127④) 여부를 확인합니다.</li>' : ''}
+    ${state.extraBiz.length ? '<li>서브 사업장은 각 사업장 설정에 따라 §7 중소기업특별세액감면을 적용합니다.</li>' : ''}`;
+    return;
+  }
   ul.innerHTML = `
     <li><b>소기업 판정 기준(매출액)</b> — 조특법 시행령 §6⑤(중소기업기본법 시행령 별표 3 준용)
       <table class="sme-tbl">
@@ -4021,6 +4076,7 @@ function renderReport(sc){
  .forEach(id=> document.getElementById(id).addEventListener('input', renderAll));
 document.querySelectorAll('[id$="_py"]').forEach(el=> el.addEventListener('input', renderAll));
 document.getElementById('openDate').addEventListener('change', renderAll);
+['redKind','startupRate'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
 document.getElementById('otherIncomeSeparate').addEventListener('change', renderAll);
 document.getElementById('otherExpAuto').addEventListener('change', renderAll);
 document.getElementById('minTaxOn').addEventListener('change', renderAll);
@@ -4456,8 +4512,10 @@ function xlBuildTax(ws, ctx, who){
   const I = k=> `$B$${inRow[k]}`;
   const g = who.get;
   if (who.share!=null) inp('share','지분율 (손익분배비율)', who.share, '0.0%', '메인 사업소득금액(세무조정 포함)에 곱해 안분 — 소득세법 §43');
-  inp('rateMain','중소기업특별세액감면율 (메인)', reductionRateFor(document.getElementById('bizType').value, document.getElementById('bizSize').value, document.getElementById('bizRegion').value, bizLongOn()), '0.0%',
-      `${document.getElementById('bizType').value} · ${document.getElementById('bizSize').value} · ${document.getElementById('bizRegion').value}${bizLongOn()?' · 장수성실(×110%)':''} (조특법 §7)`);
+  inp('rateMain', mainRedLabel()+'율 (메인)', mainRedRate(), '0.0%',
+      startupOn() ? '창업중소기업 세액감면 — 창업 시기·지역·청년 여부에 따른 감면율 (조특법 §6). 100%면 최저한세 적용 제외'
+                  : `${document.getElementById('bizType').value} · ${document.getElementById('bizSize').value} · ${document.getElementById('bizRegion').value}${bizLongOn()?' · 장수성실(×110%)':''} (조특법 §7)`);
+  inp('stOn','메인 창업감면 적용 (1=§6 창업감면, 0=§7 중특감면)', startupOn() ? 1 : 0, '0', '동일 사업장 감면 중복 배제 (조특법 §127⑤)');
   inp('decreasedEmp','직전연도 대비 인원감소 (명)', g('decreasedEmp'), '0', '감면 한도 = 1억원 − 감소인원 × 500만원');
   inp('minTaxOn','최저한세 적용 (1=적용, 0=미적용)', document.getElementById('minTaxOn').checked ? 1 : 0, '0', '조특법 §132②');
   const subs = who.subs || [];
@@ -4544,17 +4602,19 @@ function xlBuildTax(ws, ctx, who){
     { k:'rate', label:'(×) 세율', f:(c,R)=> `IF(${R('taxBase')}<=0,0,VLOOKUP(${R('taxBase')},${rate.range},2,TRUE))`, v:s=> s.rate, nf:'0%', pv:'f', pvF:(R)=> `IF(${R('taxBase')}<=0,0,VLOOKUP(${R('taxBase')},${rate.range},2,TRUE))`, note:'소득세법 §55 (세율표 시트)' },
     { k:'calcTax', label:'산출세액', f:(c,R)=> TF(R('taxBase')), v:s=> s.calcTax, st:'tot', pv:'f', pvF:(R)=> T(R('taxBase')), note:'금융소득 2천만원 초과 시 비교과세' },
     { k:'denom', label:'감면 안분 기준 소득', f:(c,R)=> `MAX(${R('biz')},0)+${R('otherSum')}+IF(${I('fin')}>20000000,${I('fin')}-20000000,0)`, detail:true },
-    { k:'redRaw', label:'중소기업특별세액감면 (한도 전)', f:(c,R,i)=> `IF(${R('denom')}>0,${R('calcTax')}*(MAX(${R('mainBiz')},0)*${I('rateMain')}+${subRedF(i)})/${R('denom')},0)`, detail:true, note:'산출세액 × 사업장별 소득비율 × 감면율' },
-    { k:'redGross', label:'감면 (한도 적용)', f:(c,R)=> `MIN(${R('redRaw')},MAX(100000000-${I('decreasedEmp')}*5000000,0))`, v:s=> s.reductionGross, detail:true },
+    { k:'redRaw', label:'중소기업특별세액감면 §7 (한도 전)', f:(c,R,i)=> `IF(${R('denom')}>0,${R('calcTax')}*(MAX(${R('mainBiz')},0)*${I('rateMain')}*(1-${I('stOn')})+${subRedF(i)})/${R('denom')},0)`, detail:true, note:'산출세액 × 사업장별 소득비율 × 감면율' },
+    { k:'stRaw', label:'창업중소기업 세액감면 §6 (한도 전)', f:(c,R)=> `IF(${R('denom')}>0,${R('calcTax')}*MAX(${R('mainBiz')},0)*${I('rateMain')}*${I('stOn')}/${R('denom')},0)`, detail:true, note:'메인 사업장 소득비율 × 창업감면율' },
+    { k:'redGross', label:'감면 (한도 적용)', f:(c,R)=> `MIN(${R('redRaw')},MAX(100000000-${I('decreasedEmp')}*5000000,0))+MIN(${R('stRaw')},500000000)`, v:s=> s.reductionGross, detail:true, note:'§7 한도 1억원(감소인원×500만원 차감) · §6 한도 5억원' },
+    { k:'stFree', label:'최저한세 적용 제외 감면 (창업감면 100%)', f:(c,R)=> `IF(AND(${I('stOn')}=1,${I('rateMain')}>=1),MIN(${R('stRaw')},500000000),0)`, v:s=> s.startupMinFree, detail:true },
     { k:'carryPool', label:'통합고용·사회보험료 세액공제 계', f:()=> `${I('empCredit')}+${I('empCreditCarry')}+${I('crSocial')}`, v:s=> s.empTotal + s.socialCredit, detail:true },
     { k:'bizShare', label:'사업소득 비율 (최저한세용)', f:(c,R)=> `IF(${R('denom')}>0,MIN(MAX(${R('biz')},0)/${R('denom')},1),0)`, nf:'0.00%', detail:true },
     { k:'minBase', label:'최저한세 기준 과세표준 (노란우산 공제 전)', f:(c,R)=> `MAX(${R('incomeTotal')}-(${R('dedTotal')}-${R('ded3')}),0)`, detail:true },
     { k:'minCalc', label:'최저한세 기준 산출세액 (사업소득분)', f:(c,R)=> `${TF(R('minBase'))}*${R('bizShare')}`, v:s=> s.minTaxCalc, detail:true },
     { k:'minTax', label:'최저한세 (3천만 이하 35% · 초과 45%)', f:(c,R)=> `MIN(${R('minCalc')},30000000)*0.35+MAX(${R('minCalc')}-30000000,0)*0.45`, v:s=> s.minTax, note:'조특법 §132②' },
     { k:'minRoom', label:'감면·공제 가능 한도', f:(c,R)=> `MAX(${R('calcTax')}*${R('bizShare')}-${R('minTax')},0)`, v:s=> s.minTaxRoom, detail:true },
-    { k:'excl', label:'최저한세로 배제되는 감면·공제', f:(c,R)=> `IF(${I('minTaxOn')}=1,MAX(${R('redGross')}+${R('carryPool')}-${R('minRoom')},0),0)`, v:s=> s.minTaxExcluded, note:'이월 가능한 통합고용·사회보험료 공제부터 배제' },
+    { k:'excl', label:'최저한세로 배제되는 감면·공제', f:(c,R)=> `IF(${I('minTaxOn')}=1,MAX(${R('redGross')}-${R('stFree')}+${R('carryPool')}-${R('minRoom')},0),0)`, v:s=> s.minTaxExcluded, note:'이월 가능한 통합고용·사회보험료 공제부터 배제' },
     { k:'exclEmp', label:'그중 이월 공제 배제분', f:(c,R)=> `MIN(${R('excl')},${R('carryPool')})`, v:s=> s.exclEmp, detail:true },
-    { k:'reduction', label:'중소기업특별세액감면', f:(c,R)=> `MIN(${R('redGross')}-(${R('excl')}-${R('exclEmp')}),${R('calcTax')})`, v:s=> s.reduction, note:'조특법 §7' },
+    { k:'reduction', label:redLabelAll(), f:(c,R)=> `MIN(${R('redGross')}-(${R('excl')}-${R('exclEmp')}),${R('calcTax')})`, v:s=> s.reduction, note:redLawAll() },
   ];
   CREDIT_FIELDS.forEach(([id,label],i)=> D.push({ k:'cr_'+id, label, f:()=> I(id), v:s=> s.creditItems[i].amt, pv:'in', pvV:pv&&pv[id] }));
   D.push(
