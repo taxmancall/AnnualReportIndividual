@@ -662,7 +662,7 @@ table.emp-table td.dim{color:#bbb;}
 .emp-up{color:#2E6B4F;font-weight:700;} .emp-dn{color:#9E3B33;font-weight:700;}
 #repEmp table{break-inside:avoid;}
 .step-save td,.step-save th{text-align:right;} .step-save td:first-child,.step-save th:first-child{text-align:left;}
-.step-save tr.step-rate-chg td{background:#FFF7E6;} .step-save .step-down{color:#9E3B33;font-size:10px;} .step-save td.save-pos{color:#2E6B4F;font-weight:700;}
+.step-save tr.step-rate-chg td{background:#FFF7E6;} .step-save .step-down{color:#9E3B33;font-size:10px;} .step-save td.save-pos{color:#2E6B4F;font-weight:700;} .step-save td.save-all{color:#1F4E79;font-weight:700;background:#EEF5FB;}
 </style>
 </head>
 <body>
@@ -1020,6 +1020,12 @@ table.emp-table td.dim{color:#bbb;}
       <div id="subExtraWrap"></div>
       <div style="font-size:12px;color:var(--sub);margin-top:6px;">①안은 워크시트의 연간 추정 손익 그대로입니다. 경비가 과다해 줄여 신고할 계획이면 음수(예: -40,000,000)로 넣으세요. 예) 설비 추가 구입, 인건비 추가 지급, 광고비 집행 등 연말까지 추가로 쓸 계획인 총 금액</div>
       <div id="siteRateLive" style="margin-top:12px;"></div>
+      <div class="grid cols-2" style="margin-top:12px;">
+        <div class="field"><label>절세표 · 대표자 건강보험 자격</label>
+          <select id="insMode"><option value="full" selected>지역가입자 / 사업장 대표자 (사업소득 전액에 부과)</option><option value="over20m">다른 직장 근로자 (사업소득 등 2천만원 초과분에 소득월액보험료)</option><option value="none">보험료 반영 안 함</option></select></div>
+        <div class="field"><label>절세표 · 국민연금</label>
+          <select id="insPension"><option value="1" selected>포함 (기준소득월액 상한까지)</option><option value="0">제외 (근로자로 이미 상한 납부 등)</option></select></div>
+      </div>
     </div>
   </div>
 
@@ -4072,12 +4078,32 @@ function renderReport(sc){
 
 /* 보고서 4-1: ①안에서 경비를 1천만원 ~ 1억원까지 1천만원 단위로 늘릴 때 세금 변화(메인 사업장 경비 증가 가정) */
 const STEP_SAVE_UNIT = 10000000, STEP_SAVE_MAX = 100000000;
+/* 대표자 본인 보험료(연간) — 이 해 소득이 다음 해 보험료에 반영됨(지역 11월 고지 / 사업장 대표자 5월 소득 신고 후 정산)
+   · 건강보험 7.19% + 장기요양 0.9448%(건강보험료의 13.14%) = 소득의 8.1348% (2026년 고시, 2027년 건강보험료율 동결)
+   · 국민연금 9.5%(2026년, 매년 0.5%p 인상) · 기준소득월액 상한 659만원(2026.7~2027.6) — 대표자는 사용자분 없이 전액 본인 부담 */
+const INS_HEALTH_RATE = 0.0719, INS_LTC_RATE = 0.009448, INS_PENSION_RATE = 0.095, INS_PENSION_CAP = 6590000, INS_PENSION_FLOOR = 410000;
+function ownerInsurance(bizIncome, otherIncome){
+  const mode = (document.getElementById('insMode')||{}).value || 'full';
+  const penOn = ((document.getElementById('insPension')||{}).value || '1') === '1';
+  if (mode==='none') return { health:0, pension:0 };
+  const inc = Math.max(bizIncome,0);
+  const hBase = mode==='over20m' ? Math.max(inc + Math.max(otherIncome,0) - 20000000, 0) : inc + Math.max(otherIncome,0);
+  const health = hBase * (INS_HEALTH_RATE + INS_LTC_RATE);
+  const pension = (penOn && mode==='full' && inc>0) ? Math.min(Math.max(inc/12, INS_PENSION_FLOOR), INS_PENSION_CAP) * 12 * INS_PENSION_RATE : 0;
+  return { health, pension };
+}
+function scenarioInsurance(s){
+  const one = x=> ownerInsurance(x.bizIncomeTotal, (x.rentalIncome||0) + (x.otherIncomeIncluded||0) + (x.finIncluded||0));   // 보수 외 소득(근로소득 제외)
+  if (s.coop) return s.partners.reduce((a,p)=>{ const v = one(p); return { health:a.health+v.health, pension:a.pension+v.pension }; }, { health:0, pension:0 });
+  return one(s);
+}
 function stepSaveRows(){
   const rows = [];
   for (let x = 0; x <= STEP_SAVE_MAX; x += STEP_SAVE_UNIT){
     const s = scnAt(1, ()=> computeScenario(x));
+    const ins = scenarioInsurance(s);
     const rate = s.coop ? s.partners.map(p=> ((p.rate||0)*100).toFixed(0)+'%').join(' / ') : ((s.rate||0)*100).toFixed(0)+'%';
-    rows.push({ x, income:s.incomeTotal, base:s.taxBase, rate, burden:s.totalBurden });
+    rows.push({ x, income:s.incomeTotal, base:s.taxBase, rate, burden:s.totalBurden, health:ins.health, pension:ins.pension });
   }
   return rows;
 }
@@ -4085,33 +4111,41 @@ function renderStepSave(s1, hasSavings){
   const sec = document.getElementById('repStepSave'); if (!sec) return;
   if (CLOSING){ sec.style.display='none'; return; }
   sec.style.display='';
-  const rows = stepSaveRows(), b0 = rows[0].burden;
+  const rows = stepSaveRows(), r0 = rows[0];
+  const insOn = (document.getElementById('insMode')||{}).value !== 'none';
+  const penOn = insOn && (document.getElementById('insPension')||{}).value === '1' && (document.getElementById('insMode')||{}).value === 'full';
   const pct = v=> (v*100).toFixed(1)+'%';
+  const tot = r=> (r0.burden - r.burden) + (r0.health - r.health) + (r0.pension - r.pension);
   let best = null;
   const body = rows.map((r,i)=>{
-    const save = b0 - r.burden, step = i ? rows[i-1].burden - r.burden : 0;
-    const stepRate = i ? step / STEP_SAVE_UNIT : 0;
+    const taxSave = r0.burden - r.burden, hSave = r0.health - r.health, pSave = r0.pension - r.pension, all = tot(r);
+    const stepAll = i ? all - tot(rows[i-1]) : 0, stepRate = stepAll / STEP_SAVE_UNIT;
     const rateChg = i && rows[i-1].rate !== r.rate;
     if (i && (!best || stepRate > best.stepRate + 1e-9)) best = { x:r.x, stepRate };
     return `<tr class="${i===0?'strong':''}${rateChg?' step-rate-chg':''}">
       <td>${i===0 ? '①안 (추가 경비 없음)' : '+'+won(r.x)}</td>
-      <td>${won(r.income)}</td><td>${won(r.base)}</td>
+      <td>${won(r.base)}</td>
       <td>${r.rate}${rateChg?' <span class="step-down">▼</span>':''}</td>
       <td>${won(r.burden)}</td>
-      <td class="${save>0?'save-pos':''}">${i ? won(save) : '-'}</td>
-      <td>${i ? won(step) : '-'}</td>
+      <td class="${taxSave>0?'save-pos':''}">${i ? won(taxSave) : '-'}</td>
+      ${insOn ? `<td>${i ? won(hSave) : won(r.health)}</td>` : ''}
+      ${penOn ? `<td>${i ? won(pSave) : won(r.pension)}</td>` : ''}
+      ${insOn ? `<td class="save-all">${i ? won(all) : '-'}</td>` : ''}
       <td>${i ? pct(stepRate) : '-'}</td>
-      <td>${i ? won(r.x - save) : '-'}</td></tr>`;
+      <td>${i ? won(r.x - all) : '-'}</td></tr>`;
   }).join('');
-  const last = rows[rows.length-1], saveMax = b0 - last.burden;
-  sec.innerHTML = `<h2 class="c-purple"><span class="h2-badge">📉</span>${hasSavings?'4-1.':'4.'} 추가 경비 집행 시 절세 효과 (①안 기준 · 1천만원 단위)</h2>
-    <div class="rep-unit">(단위: 원 · 총부담세액 = 종합소득세 + 지방소득세 + 농어촌특별세)</div>
-    <table class="rep-table step-save"><thead><tr><th>추가 경비</th><th>종합소득금액</th><th>과세표준</th><th>최고 세율${s1.coop?'<br><span class="thsub">구성원별</span>':''}</th><th>총부담세액</th><th>절세액(누계)</th><th>1천만원당 절세액</th><th>1천만원당 절세율</th><th>실질 자기부담<br><span class="thsub">추가 경비 − 절세액</span></th></tr></thead><tbody>${body}</tbody></table>
-    <div class="rep-narrative">남은 기간 메인 사업장 경비를 1천만원씩 늘린다고 가정하면, 1억원을 더 쓸 때 총부담세액이 <b>${won(saveMax)}원</b> 줄어듭니다(추가 경비의 ${pct(saveMax/STEP_SAVE_MAX)}). ${rows.some((r,i)=> i && rows[i-1].rate!==r.rate)
-      ? `1천만원당 절세율은 세율 구간이 내려가는 지점(▼ 표시 행)부터 낮아지므로, 앞 구간의 경비 효과가 가장 큽니다${best?` (최고 ${pct(best.stepRate)})`:''}.`
-      : `1억원까지 같은 세율 구간 안에 있어 1천만원마다 약 <b>${won(b0-rows[1].burden)}원</b>(${pct((b0-rows[1].burden)/STEP_SAVE_UNIT)})씩 일정하게 줄어듭니다.`}
-    절세율이 세율보다 낮게 나오면 세액감면(감면율만큼 감면액도 함께 줄어듦)이 반영된 결과입니다.
-    <br><span style="color:var(--sub);font-size:12px;">※ 실제 사업에 필요한 지출만 경비로 인정됩니다. 절세액보다 지출액이 항상 크므로(실질 자기부담 열), 필요한 지출을 앞당기거나 빠뜨린 증빙을 챙기는 용도로 참고하세요. 감면·세액공제·최저한세를 반영한 계산이며 공동사업은 지분대로 안분해 구성원별 세액을 합산했습니다.</span></div>`;
+  const last = rows[rows.length-1], allMax = tot(last), taxMax = r0.burden - last.burden;
+  const chg = rows.some((r,i)=> i && rows[i-1].rate!==r.rate);
+  sec.innerHTML = `<h2 class="c-purple"><span class="h2-badge">📉</span>${hasSavings?'4-1.':'4.'} 추가 경비 집행 시 실질 절세 효과 (①안 기준 · 1천만원 단위)</h2>
+    <div class="rep-unit">(단위: 원 · 총부담세액 = 종합소득세 + 지방소득세 + 농어촌특별세${insOn?' · 보험료는 대표자 본인 연간 보험료':''})</div>
+    <table class="rep-table step-save"><thead><tr><th>추가 경비</th><th>과세표준</th><th>최고 세율${s1.coop?'<br><span class="thsub">구성원별</span>':''}</th><th>총부담세액</th><th>세금 절세<br><span class="thsub">누계</span></th>
+      ${insOn?'<th>건강·장기요양<br><span class="thsub">감소(①안은 연 보험료)</span></th>':''}${penOn?'<th>국민연금<br><span class="thsub">감소(①안은 연 보험료)</span></th>':''}${insOn?'<th>실질 절세<br><span class="thsub">세금 + 보험료</span></th>':''}
+      <th>1천만원당<br><span class="thsub">실질 절세율</span></th><th>실질 자기부담<br><span class="thsub">추가 경비 − 실질 절세</span></th></tr></thead><tbody>${body}</tbody></table>
+    <div class="rep-narrative">남은 기간 메인 사업장 경비를 1천만원씩 늘린다고 가정하면, 1억원을 더 쓸 때 세금이 <b>${won(taxMax)}원</b>${insOn?`, 대표자 보험료가 연 <b>${won(allMax-taxMax)}원</b> 줄어 실질 절세는 <b>${won(allMax)}원</b>`:''}(추가 경비의 ${pct(allMax/STEP_SAVE_MAX)})입니다.
+    ${chg ? `세율 구간이 내려가는 지점(▼ 표시 행)부터 절세율이 낮아지므로 앞 구간의 경비 효과가 가장 큽니다${best?` (최고 ${pct(best.stepRate)})`:''}.` : `1억원까지 같은 세율 구간이라 1천만원마다 실질 절세율이 약 ${pct(tot(rows[1])/STEP_SAVE_UNIT)}로 일정합니다.`}
+    세금 절세율이 세율보다 낮게 나오면 세액감면(감면율만큼 감면액도 함께 줄어듦)이 반영된 결과입니다.
+    ${insOn?`<br><span style="color:var(--sub);font-size:12px;">※ 보험료: 올해 소득이 <b>다음 해 보험료</b>에 반영됩니다(지역가입자 11월 고지분부터, 사업장 대표자는 5월 소득 신고 후 정산). 건강보험 7.19% + 장기요양 0.9448%(소득 대비)${penOn?`, 국민연금 ${(INS_PENSION_RATE*100).toFixed(1)}%(기준소득월액 상한 ${won(INS_PENSION_CAP)}원 — 월 소득이 상한을 넘으면 경비를 늘려도 연금보험료는 그대로)`:''}. 대표자는 사용자 부담분 없이 전액 본인 부담입니다. ${penOn?'국민연금은 줄면 나중에 받는 연금도 줄어드는 점을 함께 안내합니다.':''}</span>`:''}
+    <br><span style="color:var(--sub);font-size:12px;">※ 실제 사업에 필요한 지출만 경비로 인정됩니다. 실질 절세보다 지출액이 항상 크므로(실질 자기부담 열), 필요한 지출을 앞당기거나 빠뜨린 증빙을 챙기는 용도로 참고하세요. 공동사업은 지분대로 안분해 구성원별로 계산해 합산했습니다.</span></div>`;
 }
 
 /* ============================================================
@@ -4126,7 +4160,7 @@ function renderStepSave(s1, hasSavings){
  .forEach(id=> document.getElementById(id).addEventListener('input', renderAll));
 document.querySelectorAll('[id$="_py"]').forEach(el=> el.addEventListener('input', renderAll));
 document.getElementById('openDate').addEventListener('change', renderAll);
-['redKind','startupRate'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
+['redKind','startupRate','insMode','insPension'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
 document.getElementById('otherIncomeSeparate').addEventListener('change', renderAll);
 document.getElementById('otherExpAuto').addEventListener('change', renderAll);
 document.getElementById('minTaxOn').addEventListener('change', renderAll);
