@@ -661,6 +661,8 @@ table.emp-table td:first-child{text-align:center!important;font-weight:700;color
 table.emp-table td.dim{color:#bbb;}
 .emp-up{color:#2E6B4F;font-weight:700;} .emp-dn{color:#9E3B33;font-weight:700;}
 #repEmp table{break-inside:avoid;}
+.step-save td,.step-save th{text-align:right;} .step-save td:first-child,.step-save th:first-child{text-align:left;}
+.step-save tr.step-rate-chg td{background:#FFF7E6;} .step-save .step-down{color:#9E3B33;font-size:10px;} .step-save td.save-pos{color:#2E6B4F;font-weight:700;}
 </style>
 </head>
 <body>
@@ -1140,6 +1142,8 @@ table.emp-table td.dim{color:#bbb;}
     </div>
 
     <div class="rep-section" id="repSavingsSection"></div>
+
+    <div class="rep-section" id="repStepSave"></div>
 
     <div class="rep-section">
       <h2 class="c-coral"><span class="h2-badge">🛡️</span>5. 신고 전 확인사항 - 남은 기간 이렇게 준비하세요</h2>
@@ -4052,6 +4056,8 @@ function renderReport(sc){
       실질 자기부담 지출액은 약 <b>${won(x.extra-diff)}원</b>입니다.</p>`;
     }).join('')}` : '';
 
+  renderStepSave(s1, extras.length>0);
+
   if (typeof Chart !== 'undefined'){
     try{
       const ctx3 = document.getElementById('repTrendChart').getContext('2d');
@@ -4062,6 +4068,50 @@ function renderReport(sc){
       repScenarioChart = new Chart(ctx4, chartConfigScenario(sc));
     } catch(e){ console.warn('보고서 차트 렌더링 실패(무시):', e); }
   }
+}
+
+/* 보고서 4-1: ①안에서 경비를 1천만원 ~ 1억원까지 1천만원 단위로 늘릴 때 세금 변화(메인 사업장 경비 증가 가정) */
+const STEP_SAVE_UNIT = 10000000, STEP_SAVE_MAX = 100000000;
+function stepSaveRows(){
+  const rows = [];
+  for (let x = 0; x <= STEP_SAVE_MAX; x += STEP_SAVE_UNIT){
+    const s = scnAt(1, ()=> computeScenario(x));
+    const rate = s.coop ? s.partners.map(p=> ((p.rate||0)*100).toFixed(0)+'%').join(' / ') : ((s.rate||0)*100).toFixed(0)+'%';
+    rows.push({ x, income:s.incomeTotal, base:s.taxBase, rate, burden:s.totalBurden });
+  }
+  return rows;
+}
+function renderStepSave(s1, hasSavings){
+  const sec = document.getElementById('repStepSave'); if (!sec) return;
+  if (CLOSING){ sec.style.display='none'; return; }
+  sec.style.display='';
+  const rows = stepSaveRows(), b0 = rows[0].burden;
+  const pct = v=> (v*100).toFixed(1)+'%';
+  let best = null;
+  const body = rows.map((r,i)=>{
+    const save = b0 - r.burden, step = i ? rows[i-1].burden - r.burden : 0;
+    const stepRate = i ? step / STEP_SAVE_UNIT : 0;
+    const rateChg = i && rows[i-1].rate !== r.rate;
+    if (i && (!best || stepRate > best.stepRate + 1e-9)) best = { x:r.x, stepRate };
+    return `<tr class="${i===0?'strong':''}${rateChg?' step-rate-chg':''}">
+      <td>${i===0 ? '①안 (추가 경비 없음)' : '+'+won(r.x)}</td>
+      <td>${won(r.income)}</td><td>${won(r.base)}</td>
+      <td>${r.rate}${rateChg?' <span class="step-down">▼</span>':''}</td>
+      <td>${won(r.burden)}</td>
+      <td class="${save>0?'save-pos':''}">${i ? won(save) : '-'}</td>
+      <td>${i ? won(step) : '-'}</td>
+      <td>${i ? pct(stepRate) : '-'}</td>
+      <td>${i ? won(r.x - save) : '-'}</td></tr>`;
+  }).join('');
+  const last = rows[rows.length-1], saveMax = b0 - last.burden;
+  sec.innerHTML = `<h2 class="c-purple"><span class="h2-badge">📉</span>${hasSavings?'4-1.':'4.'} 추가 경비 집행 시 절세 효과 (①안 기준 · 1천만원 단위)</h2>
+    <div class="rep-unit">(단위: 원 · 총부담세액 = 종합소득세 + 지방소득세 + 농어촌특별세)</div>
+    <table class="rep-table step-save"><thead><tr><th>추가 경비</th><th>종합소득금액</th><th>과세표준</th><th>최고 세율${s1.coop?'<br><span class="thsub">구성원별</span>':''}</th><th>총부담세액</th><th>절세액(누계)</th><th>1천만원당 절세액</th><th>1천만원당 절세율</th><th>실질 자기부담<br><span class="thsub">추가 경비 − 절세액</span></th></tr></thead><tbody>${body}</tbody></table>
+    <div class="rep-narrative">남은 기간 메인 사업장 경비를 1천만원씩 늘린다고 가정하면, 1억원을 더 쓸 때 총부담세액이 <b>${won(saveMax)}원</b> 줄어듭니다(추가 경비의 ${pct(saveMax/STEP_SAVE_MAX)}). ${rows.some((r,i)=> i && rows[i-1].rate!==r.rate)
+      ? `1천만원당 절세율은 세율 구간이 내려가는 지점(▼ 표시 행)부터 낮아지므로, 앞 구간의 경비 효과가 가장 큽니다${best?` (최고 ${pct(best.stepRate)})`:''}.`
+      : `1억원까지 같은 세율 구간 안에 있어 1천만원마다 약 <b>${won(b0-rows[1].burden)}원</b>(${pct((b0-rows[1].burden)/STEP_SAVE_UNIT)})씩 일정하게 줄어듭니다.`}
+    절세율이 세율보다 낮게 나오면 세액감면(감면율만큼 감면액도 함께 줄어듦)이 반영된 결과입니다.
+    <br><span style="color:var(--sub);font-size:12px;">※ 실제 사업에 필요한 지출만 경비로 인정됩니다. 절세액보다 지출액이 항상 크므로(실질 자기부담 열), 필요한 지출을 앞당기거나 빠뜨린 증빙을 챙기는 용도로 참고하세요. 감면·세액공제·최저한세를 반영한 계산이며 공동사업은 지분대로 안분해 구성원별 세액을 합산했습니다.</span></div>`;
 }
 
 /* ============================================================
