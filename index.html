@@ -864,6 +864,7 @@ table.emp-table td.dim{color:#bbb;}
       <tr><td class="ev-l">기타금액</td><td><input type="text" inputmode="decimal" class="money-input" id="evOther" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evOther_py" value="0"></td><td class="ev-n">위하고 집계의 기타 합계. 비워 두면 <b>장부 경비 − 적격증빙</b>으로 자동 계산 (<span id="evOtherAuto">0</span>)</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;">↳ 복리후생비 계정에 포함된 4대보험료</td><td><input type="text" inputmode="decimal" class="money-input" id="evWelfareIns" value="0"></td><td class="ev-n">위하고 전표상 건강·장기요양·고용·산재보험(직원분·대표 본인분)이 <b>복리후생비</b>로 분개된 금액. 증빙 불요 경비로 집계하고, 복리후생비 10% 검토에서도 제외. 국민연금(세금과공과)·계정명이 '건강보험' 등인 경우는 자동 집계되므로 입력하지 않음</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">↳ 증빙 불요 경비</td><td id="evAutoNonEv" style="text-align:right;color:var(--sub);">0</td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evNonEv_py" value="0" title="전년 증빙 불요 경비(감가상각·4대보험·세금과공과·보험료·퇴직급여·이자 등)"></td><td class="ev-n" id="evAutoNonEvList">감가상각비·4대보험·세금과공과·보험료·퇴직급여·이자 등 — 손익계산서에서 자동</td></tr>
+      <tr><td class="ev-l" style="padding-left:22px;color:#b45309;">↳ 적격증빙 외 경비(α)</td><td id="evAutoAlpha" style="text-align:right;color:#b45309;font-weight:700;">0</td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evAlpha_py" value="0" title="전년 신고에 들어간 α. 0이면 전년 기타 − 증빙 불요로 자동"><div id="evAlphaPyAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-n">기타 − 증빙 불요 = 증빙 없이 신고 경비에 들어간 금액(α). 전년 칸은 직접 넣거나 비워 두면 자동 — 보고서에서 <b>α를 빼면 실제 소득률</b>을 전년과 비교합니다</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">※ 재고 증감(기초·기말)</td><td id="evAutoInv" style="text-align:right;color:var(--sub);">0</td><td class="ev-n" id="evAutoInvNote">기말재고 증가분은 매입 세금계산서를 받았어도 당기 경비 아님 → 기타가 음수가 될 수 있음(정상)</td></tr>
       <tr id="evRestRow" style="display:none;"><td class="ev-l" style="padding-left:22px;color:#9E3B33;">↳ 확인 필요 차이</td><td id="evAutoRest" style="text-align:right;color:#9E3B33;font-weight:700;">0</td><td class="ev-n" id="evAutoRestNote">기타 − 증빙 불요 − 재고 변동. 입력한 증빙·자동 집계로 설명되지 않는 금액 → 아래 후보 확인</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">※ 임시계정(장부 과목)</td><td id="evAutoTemp" style="text-align:right;color:#9E3B33;font-weight:700;">0</td><td class="ev-n" id="evAutoTempList">임시계정·가지급금 등 — 손익계산서에서 자동 · 카드·통장 등 위 증빙 유형에 이미 포함된 금액이라 합계에 더하지 않음 · 개인 지출 의심</td></tr>
@@ -2562,7 +2563,7 @@ let trendChart, scenarioChart, repTrendChart, repScenarioChart;
 
 /* 부족경비(+) / 경비 감축(−) 공통 표기 */
 function extraLabel(extra){ return extra<0 ? '경비 감축' : '부족경비'; }
-function extraDesc(extra){ return extra<0 ? `남은 기간 ${won(-extra)}원 경비 축소(정리) 가정` : `남은 기간 ${won(extra)}원 추가 지출 가정`; }
+function extraDesc(extra){ return extra<0 ? `남은 기간 ${won(-extra)}원 경비 축소(정리) 가정` : `신고 시 적격증빙 외 경비(α) ${won(extra)}원 추가 반영 가정`; }
 function extraHead(extra){ return extra===0 ? '' : (extra<0 ? ` (경비 감축 ${won(-extra)})` : ` (부족경비 ${won(extra)})`); }
 /* 표 머리글용: 안 번호 아래 줄에 작은 글씨로 경비 조정액 */
 function extraHeadHtml(extra){ return extra===0 ? '' : `<br><span class="thsub">${extra<0 ? '경비 감축 '+won(-extra) : '부족경비 '+won(extra)}</span>`; }
@@ -2675,12 +2676,12 @@ function siteRateData(sc){
   const sites = [];
   sites.push({ name: `메인 사업장${document.getElementById('bizName').value ? ' · '+document.getElementById('bizName').value : ''}`, main:true, qual: mainQual,
     cols: sc.map((x,i)=>{ const ex = i===0 ? 0 : (x.mainExtra!=null ? x.mainExtra : x.extra); const sales = x.s.sales, inc = x.s.pretax, exp = sales - inc;
-      return { sales, extra: ex, exp, inc, rate: sales>0 ? inc/sales : null, gap: mainGapBase==null ? null : Math.max(mainGapBase + Math.min(ex,0), 0) }; }) });
+      return { sales, extra: ex, exp, inc, rate: sales>0 ? inc/sales : null, gap: mainGapBase==null ? null : Math.max(mainGapBase + ex, 0) }; }) });   // 부족경비(+) = 적격증빙 없이 신고에 더하는 α, 감축(−)은 α에서 차감
   state.extraBiz.forEach((b,bi)=>{
     const q = Number(b.evQual)||0;
     sites.push({ name: `서브${bi+1}${b.name ? ' · '+b.name : ''}`, qual: q || null,
       cols: sc.map((x,i)=>{ const k = i===0 ? 1 : (x.key==='②' ? 2 : 3); const ex = subExtra(b,k); const sales = Number(b.sales)||0, exp = (Number(b.expense)||0) + ex, inc = (Number(b.income)||0) - ex;
-        return { sales, extra: ex, exp, inc, rate: sales>0 ? inc/sales : null, gap: q ? Math.max((Number(b.expense)||0) - q + Math.min(ex,0), 0) : null }; }) });
+        return { sales, extra: ex, exp, inc, rate: sales>0 ? inc/sales : null, gap: q ? Math.max((Number(b.expense)||0) - q + ex, 0) : null }; }) });
   });
   const total = { name:'합계 (전 사업장)', total:true, cols: sc.map((x,i)=>{
     const c = sites.map(st=> st.cols[i]); const sales = c.reduce((a,v)=> a+v.sales,0), inc = c.reduce((a,v)=> a+v.inc,0);
@@ -3235,7 +3236,7 @@ function buildPLCompare(sc){
   if (labor.length > 1) push('sub', '인건비 합계 (급여·잡급·사업소득인건비·퇴직급여)', sumVals('Ⅳ. 판매비와 관리비', labor));
   pushItems('Ⅳ. 판매비와 관리비', insur);
   pushItems('Ⅳ. 판매비와 관리비', etc);
-  if (sc.some(x=> x.extra!==0)){ const neg = sc.some(x=> x.extra<0), pos = sc.some(x=> x.extra>0); push('item extra'+(neg&&!pos?' neg':''), neg&&pos ? '경비 조정(+부족경비 / −감축)' : (neg ? '경비 감축(정리 예정)' : '부족경비(추가 집행 예정)'), estOnly(x=> x.extra), neg ? '남은 기간 경비 조정 가정액(음수는 감축)' : '남은 기간 추가 집행 가정액'); }
+  if (sc.some(x=> x.extra!==0)){ const neg = sc.some(x=> x.extra<0), pos = sc.some(x=> x.extra>0); push('item extra'+(neg&&!pos?' neg':''), neg&&pos ? '경비 조정(+부족경비 / −감축)' : (neg ? '경비 감축(정리 예정)' : '부족경비 (α · 신고 시 추가 경비)'), estOnly(x=> x.extra), neg ? '경비 조정액(+α 추가 / − 감축)' : '적격증빙 없이 신고에 더하는 경비(α)'); }
   push('strong', '영업이익', totalVals('Ⅴ. 영업이익','op','opIncome'));
   push('strong', '영업외수익', totalVals('Ⅵ. 영업외수익','nonOpInc','nonOpInc'));
   pushItems('Ⅵ. 영업외수익', namesOf('Ⅵ. 영업외수익'));
@@ -3255,7 +3256,7 @@ function buildPLCompare(sc){
   const head = `<tr><th>구분</th>${cols.map(c=> `<th class="${grp(c)}">${c.label}</th>`).join('')}<th style="text-align:left;">비고</th></tr>`;
   const alwaysShow = ['매출액','매출원가','매출총이익','판매비와 관리비','영업이익','당기순이익(소득세 차감전)','종합소득금액','총부담세액 예상','실납부세액 예상'];
   const estIdx = cols.map((c,i)=> c.type!=='past' ? i : -1).filter(i=> i>=0);
-  const noPct = ['월 종합소득금액','총부담세액 예상','기납부세액(중간예납·원천징수)','실납부세액 예상','세무조정','타소득합산','종합소득금액','부족경비(추가 집행 예정)'];
+  const noPct = ['월 종합소득금액','총부담세액 예상','기납부세액(중간예납·원천징수)','실납부세액 예상','세무조정','타소득합산','종합소득금액','부족경비 (α · 신고 시 추가 경비)'];
   const body = rows.filter(r=> {
     if (r.name==='매출 확인') return false; // 내부 검산용 행은 보고서에서 제외
     if (!(alwaysShow.includes(r.name) || r.vals.some(v=> v))) return false;
@@ -3736,9 +3737,11 @@ function evidenceStats(){
   pv.book = num('evBook_py') || pv.bookAuto || (pv.qualified + Math.max(pv.other,0));
   pv.bucket = pv.other>0 ? pv.other : (pv.book - pv.qualified);
   pv.nonEv = num('evNonEv_py');
-  pv.alpha = pv.bucket - pv.nonEv;   // 적격증빙 + 증빙불요 외 경비(α) — 전년 신고에 들어간 '알파'
+  pv.alphaAuto = pv.bucket - pv.nonEv;   // 적격증빙 + 증빙불요 외 경비(α) — 전년 신고에 들어간 '알파'
+  pv.alpha = num('evAlpha_py') || pv.alphaAuto;
+  pv.pretax = yP['Ⅰ. 매출액']!=null ? (yP['Ⅰ. 매출액']||0) - (yP['Ⅱ. 매출원가']||0) - (yP['Ⅳ. 판매비와 관리비']||0) + (yP['Ⅵ. 영업외수익']||0) - (yP['Ⅶ. 영업외비용']||0) : null;
   pv.sales = yP['Ⅰ. 매출액'] || 0;
-  pv.has = pv.qualified > 0;
+  pv.has = pv.qualified > 0 || num('evAlpha_py') > 0;
   return { ev, pv, labor, qualified, bucket, nonEv, welfareIns, nonEvItems: br.nonEv, inventory, invItems: br.invItems||[], cogsAct, sgaAct, purchases, temp, tempBook, tempOverlap, tempItems: br.temp, other, otherAuto: ev.other<=0, remainderCalc, total, bookExp, mismatch, actSales, entered: qualified>0 };
 }
 /* 인건비 증빙칸: 손익계산서 실적(기준일까지)에서 자동 채움 — 직원급여·상여(근로), 사업소득급여·외주(사업), 잡급·일용(일용) */
@@ -3787,6 +3790,7 @@ function renderEvidenceHint(){
   const e = evidenceStats();
   const st = (id,v)=>{ const el=document.getElementById(id); if (el) el.textContent = v; };
   st('evTotalCell', won(e.total)); st('evBookCell', won(e.bookExp)+'원'); st('evQualCell', won(e.qualified)+'원'); st('evCardNet', won(e.ev.card)+'원');
+  st('evAutoAlpha', won(e.other)); st('evAlphaPyAuto', e.pv.qualified>0 && !num('evAlpha_py') ? '자동 '+won(e.pv.alphaAuto) : '');
   st('evBookPyAuto', e.pv.bookAuto && !num('evBook_py') ? '자동 '+won(e.pv.bookAuto) : '');
   st('evAutoNonEv', won(e.nonEv)); st('evAutoInv', '비교 제외'); st('evAutoTemp', won(e.temp)); st('evOtherAuto', won(e.bookExp - e.qualified)+'원');
   st('evAutoNonEvList', (e.nonEvItems.length||e.inventory) ? (e.nonEvItems.map(it=> `${it.name} ${won(it.amt)}`).join(' · ') + (e.welfareIns ? ` · 복리후생비 내 4대보험료 ${won(e.welfareIns)}` : '')) : '감가상각비·4대보험·세금과공과·퇴직급여·이자 등 — 손익 업로드 후 자동 (해당 과목 없음)');
@@ -3811,6 +3815,23 @@ function renderEvidenceHint(){
   if (!e.entered){ el.innerHTML = '증빙 금액을 입력하면 장부 경비의 증빙별 구성이 여기와 보고서(1-1 검토 항목)에 표시됩니다.'; return; }
   el.innerHTML = `장부 경비 ${won(e.bookExp)}원 = 적격증빙 <b>${won(e.qualified)}원</b>(${e.bookExp>0?(e.qualified/e.bookExp*100).toFixed(1):'-'}%) + 기타 ${won(e.bucket)}원 (그중 증빙 불요 ${won(e.nonEv)}) · 임시계정(장부 과목, 정리 필요) <b style="color:#9E3B33;">${won(e.temp)}</b>`
     + ` · 카드 사용액 ${won(e.ev.card+e.ev.cardFx)}원${e.ev.cardFx?`(해외 ${won(e.ev.cardFx)}원 포함)`:''}(실적 매출 ${won(e.actSales)}원의 ${e.actSales>0?((e.ev.card+e.ev.cardFx)/e.actSales*100).toFixed(1):'-'}%)`;
+}
+/* α(적격증빙 외 경비)를 빼면 실제 당기순이익·소득률 — 전년 신고 vs 올해 안별 (메인 사업장) */
+function alphaRateTable(sc, e){
+  const {N} = getYears(); const P = e.pv;
+  const pastSales = num('pastSales1') || P.sales || 0;
+  const pastInc = P.pretax!=null ? P.pretax : (document.getElementById('pastIncome1').value ? num('pastIncome1') : null);
+  let sr = null; try { sr = siteRateData(sc || buildScenarios()); } catch(err){}
+  const rate = (i, s)=> s>0 ? (i/s*100).toFixed(1)+'%' : '-';
+  const rows = [];
+  if (pastSales>0 && pastInc!=null) rows.push({ k:`${N-1}년 신고`, sales:pastSales, inc:pastInc, a:P.alpha, note: P.pretax!=null ? '전년 손익계산서' : '전년 신고 사업소득금액' });
+  if (sr) sc.forEach((x,i)=>{ const c = sr.sites[0].cols[i]; rows.push({ k:`${N}년 ${x.key}안`, sales:c.sales, inc:c.inc, a:c.gap, note: i===0 ? '연간 추정' : (x.mainExtra>0 ? `α ${won(x.mainExtra)} 추가` : `경비 감축 ${won(-(x.mainExtra||0))}`) }); });
+  if (!rows.length) return '';
+  return `<div class="plr-sub" style="margin-top:10px;font-weight:700;color:var(--navy);font-size:12.5px;">α를 빼면 실제 소득률 (메인 사업장 · 신고 소득률과 비교)</div>
+    <table class="plr-tbl ev-cmp"><tr><th>구분</th><th>매출</th><th>신고 당기순이익</th><th>신고 소득률</th><th>적격증빙 외 경비(α)</th><th>α 제외 당기순이익</th><th>α 제외 소득률</th><th style="text-align:left;">비고</th></tr>
+    ${rows.map(r=> `<tr><td>${r.k}</td><td>${won(r.sales)}</td><td>${won(r.inc)}</td><td>${rate(r.inc,r.sales)}</td><td>${r.a==null?'-':won(r.a)}</td><td><b>${r.a==null?'-':won(r.inc + r.a)}</b></td><td><b>${r.a==null?'-':rate(r.inc + r.a, r.sales)}</b></td><td style="text-align:left;color:var(--sub);font-size:11px;">${r.note}</td></tr>`).join('')}
+    </table>
+    <div style="font-size:11.5px;color:var(--sub);margin-top:4px;">※ 전년에도 신고 경비에 α가 포함되어 있습니다. α를 빼고 보면 전년과 올해의 <b>증빙 기준 실제 소득률</b>을 같은 기준으로 비교할 수 있습니다.</div>`;
 }
 function evidenceReviewHTML(sc){
   const e = evidenceStats();
@@ -3878,6 +3899,7 @@ function evidenceReviewHTML(sc){
       <tr class="sum"><td>합계 (= 장부 경비: 당기 매입 + 판관비)</td><td>${won(e.total)}</td><td>${pct(e.total,e.bookExp)}</td><td>${won(ann(e.total))}</td><td>${won(P.book)}</td><td>100.0%</td><td>${chgCell(e.total, P.book)}</td><td></td></tr>
       <tr class="sum"><td>적격증빙 합계</td><td>${won(e.qualified)}</td><td>${pct(e.qualified,e.bookExp)}</td><td>${won(ann(e.qualified))}</td><td>${won(P.qualified)}</td><td>${pct(P.qualified,P.book)}</td><td>${chgCell(e.qualified, P.qualified)}</td><td>${ppCell(e.qualified, P.qualified)}</td></tr>
     </table>
+    ${alphaRateTable(sc, e)}
     <div class="plr-q">${msgs.map(m=> `<div>· ${m}</div>`).join('')}<div style="margin-top:4px;"><b>세금은 증빙 싸움입니다.</b> 모든 카드 사용이 경비는 아니지만, 카드·현금영수증 없이 쓴 사업 지출은 경비로 남지 않습니다. 남은 기간(${baseMonths>=12?'연말까지':baseMonths+1+'~12월'}) 지출은 사업용 카드와 세금계산서로 받아 주세요.</div></div>
   </div>`;
   return `<div class="plr-item full">
@@ -4121,9 +4143,9 @@ function renderReport(sc){
       const diff = s1.totalBurden - x.s.totalBurden;
       if (x.extra<0) return `<p style="font-size:13px;">${x.key}안 - 남은 기간 경비를 <b>${won(-x.extra)}원</b> 줄여(개인 지출 정리·증빙 없는 경비 제외 등) 신고할 경우, 예상 총부담세액은
       <b style="color:${diff<0?'#9E3B33':'#2E6B4F'};">${won(Math.abs(diff))}원 ${diff<0?'증가':'감소'}</b>합니다. 경비 축소분의 ${(-x.extra)>0 ? (Math.abs(diff)/(-x.extra)*100).toFixed(1) : '-'}%가 세금으로 돌아오지만, 부인될 경비를 미리 정리하면 가산세·조사 위험이 줄어듭니다.</p>`;
-      return `<p style="font-size:13px;">${x.key}안 - 남은 기간 <b>${won(x.extra)}원</b>의 경비를 추가로 집행할 경우, 예상 총부담세액은
-      <b style="color:${diff>=0?'#2E6B4F':'#9E3B33'};">${won(Math.abs(diff))}원 ${diff>=0?'절감':'증가'}</b>됩니다.
-      실질 자기부담 지출액은 약 <b>${won(x.extra-diff)}원</b>입니다.</p>`;
+      return `<p style="font-size:13px;">${x.key}안 - 신고 시 적격증빙 외 경비(α) <b>${won(x.extra)}원</b>을 추가로 반영할 경우, 예상 총부담세액은
+      <b style="color:${diff>=0?'#2E6B4F':'#9E3B33'};">${won(Math.abs(diff))}원 ${diff>=0?'절감':'증가'}</b>됩니다(α의 ${x.extra>0?(diff/x.extra*100).toFixed(1):'-'}%).
+      α는 증빙이 없는 경비이므로 전년 α 수준과 사업장별 5천만원 기준(2-1)을 함께 확인해 금액을 정합니다.</p>`;
     }).join('')}` : '';
 
   renderStepSave(s1, extras.length>0);
