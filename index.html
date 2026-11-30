@@ -663,7 +663,8 @@ table.emp-table td.dim{color:#bbb;}
 #repEmp table{break-inside:avoid;}
 .step-save td,.step-save th{text-align:right;white-space:nowrap;} .step-save th{white-space:normal;} .step-save th:nth-child(3){min-width:58px;} .step-save td:first-child,.step-save th:first-child{text-align:left;}
 .step-save tr.step-rate-chg td{background:#FFF7E6;} .step-save .step-down{color:#9E3B33;font-size:10px;} .step-save td.save-pos{color:#2E6B4F;font-weight:700;} .ev-cmp td:not(:first-child),.ev-cmp th:not(:first-child){text-align:right;white-space:nowrap;} .ev-cmp tr.ev-alpha td{background:#FFF7E6;font-size:12px;} .ev-cmp .ev-dn{color:#9E3B33;font-weight:700;} .ev-cmp .ev-up{color:#2E6B4F;font-weight:700;}
-.ev-list .ev-head th{font-size:11.5px;color:var(--sub);font-weight:600;background:none;} .ev-list td.ev-py{width:150px;min-width:150px;} .ev-list td.ev-py input{width:100%;} .ev-list .ev-head th:nth-child(3){width:150px;}
+.ev-list .ev-head th{font-size:11.5px;color:var(--sub);font-weight:600;background:none;} .card-up{display:inline-block;margin-top:4px;font-size:11px;color:#1F4E79;border:1px solid #BCD3E8;border-radius:6px;padding:1px 7px;cursor:pointer;background:#F3F8FD;} .card-up:hover{background:#E2EEF9;}
+.ev-list td.ev-py{width:150px;min-width:150px;} .ev-list td.ev-py input{width:100%;} .ev-list .ev-head th:nth-child(3){width:150px;}
 .step-save td.save-all{color:#1F4E79;font-weight:700;background:#EEF5FB;}
 </style>
 </head>
@@ -851,7 +852,8 @@ table.emp-table td.dim{color:#bbb;}
       <tr><th colspan="4" class="ev-grp">매입 증빙</th></tr>
       <tr><td class="ev-l">세금계산서</td><td><input type="text" inputmode="decimal" class="money-input" id="evTaxInv" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evTaxInv_py" value="0"></td><td class="ev-n" id="evNoteTax">전자·종이 매입세금계산서 공급가액</td></tr>
       <tr><td class="ev-l">계산서</td><td><input type="text" inputmode="decimal" class="money-input" id="evInv" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evInv_py" value="0"></td><td class="ev-n">면세 매입계산서</td></tr>
-      <tr><td class="ev-l">신용카드</td><td><input type="text" inputmode="decimal" class="money-input" id="evCard" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evCard_py" value="0"></td><td class="ev-n" id="evNoteCard">사업용 신용·체크카드 사용액</td></tr>
+      <tr><td class="ev-l">신용카드<br><small>(홈택스 조회)</small></td><td><input type="text" inputmode="decimal" class="money-input" id="evCard" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evCard_py" value="0"></td><td class="ev-n"><span id="evNoteCard">사업용 신용·체크카드 사용액</span></td></tr>
+      <tr><td class="ev-l">신용카드<br><small>(카드사 엑셀)</small></td><td><input type="text" inputmode="decimal" class="money-input" id="evCardXl" value="0"><label class="card-up">📎 카드 엑셀 올리기<input type="file" accept=".xlsx,.xls,.csv" multiple style="display:none" onchange="handleCardFiles(this.files,'');this.value=''"></label></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evCardXl_py" value="0"><label class="card-up">📎 카드 엑셀 올리기<input type="file" accept=".xlsx,.xls,.csv" multiple style="display:none" onchange="handleCardFiles(this.files,'_py');this.value=''"></label></td><td class="ev-n">홈택스에 등록되지 않은 카드는 카드사 이용내역 엑셀을 올리면 합산해 넣습니다(여러 파일 가능, 세금·4대보험 납부분은 빼고 입력). 홈택스 조회분과 겹치는 카드는 올리지 마세요. 칸에 <b>12,000,000+3,500,000</b>처럼 식을 써도 합산됩니다<div id="evCardUpNote" style="margin-top:4px;color:#1F4E79;"></div></td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">↳ 세금·4대보험료 납부액<br><small>(금융결제원 등) 차감</small></td><td><input type="text" inputmode="decimal" class="money-input" id="evCardDeduct" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evCardDeduct_py" value="0"></td><td class="ev-n">카드로 납부한 국세·지방세·4대보험료·공과금(금융결제원·지로 결제분) — 경비 증빙이 아니므로 카드 사용액에서 뺍니다. 순 카드 경비 <b id="evCardNet">0</b></td></tr>
       <tr><td class="ev-l">해외 카드 사용분<br><small>(카드사 자료)</small></td><td><input type="text" inputmode="decimal" class="money-input" id="evCardFx" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evCardFx_py" value="0"></td><td class="ev-n">해외 가맹점 결제분은 홈택스(국세청) 사업용 카드 내역에 나오지 않으므로 <b>카드사에서 받은 이용내역</b> 금액(원화 환산)을 따로 넣습니다. 위 신용카드 금액에는 넣지 마세요</td></tr>
       <tr><td class="ev-l">현금영수증</td><td><input type="text" inputmode="decimal" class="money-input" id="evCash" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evCash_py" value="0"></td><td class="ev-n" id="evNoteCash">지출증빙용 현금영수증</td></tr>
@@ -2083,6 +2085,11 @@ function renderDiligentCheck(s){
 ============================================================ */
 function unfmtMoney(s){
   if (s==null) return 0;
+  /* 계산식 입력 지원: 68,438,462+12,345,000 처럼 더하기·빼기·곱하기·나누기 (계산기 없이 합산) */
+  const ex = s.toString().replace(/[,\s원]/g,'').replace(/[+\-*/]+$/,'');
+  if (/^[0-9.+\-*/()]+$/.test(ex) && /[0-9)][+\-*/]/.test(ex)){
+    try { const v = Function('"use strict";return (' + ex + ')')(); if (isFinite(v)) return v; } catch(e){}
+  }
   const cleaned = s.toString().replace(/[^0-9.\-]/g,'');
   const v = parseFloat(cleaned);
   return isFinite(v) ? v : 0;
@@ -2749,6 +2756,88 @@ function parseEmpRows(rows){
   });
   out.sort((a,b)=> b.year-a.year);
   return out.length ? { rows: out } : null;
+}
+/* 신용카드 사용내역 엑셀(홈택스 사업용 신용카드·카드사·위하고 등) 업로드 → 카드 금액·세금 납부액 자동 입력
+   · 머리글에서 공급가액·세액·합계(이용/승인금액)·가맹점명·공제여부 열을 찾아 합산 (여러 파일·여러 시트 합산)
+   · 과세사업자: 공제분은 공급가액, 불공제분은 합계(부가세 포함) / 면세사업자: 합계
+   · 가맹점명이 국세·지방세·4대보험·금융결제원 등이면 '세금·4대보험료 납부액'으로 따로 집계 */
+const CARD_TAX_PAY = /금융결제원|국세|지방세|위택스|세무서|국민건강보험|건강보험공단|국민연금|근로복지공단|고용보험|산재보험|지로|공과금|구청|시청|군청|도청|관리공단/;
+function parseCardRows(rows, vat){
+  const toN = v=> { if (v==null || v==='') return null; if (typeof v==='number') return v; const t = String(v).replace(/[,\s원]/g,''); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
+  let hi = -1, col = {};
+  for (let i=0; i<Math.min(rows.length, 25); i++){
+    const row = (rows[i]||[]).map(c=> String(c==null?'':c).replace(/\s/g,''));
+    const c = {};
+    row.forEach((h,j)=>{
+      if (c.supply==null && /공급가액/.test(h)) c.supply = j;
+      else if (c.vat==null && /^(부가세|세액|부가가치세)/.test(h)) c.vat = j;
+      else if (c.total==null && /(합계|이용금액|승인금액|매출금액|결제금액|사용금액|거래금액)/.test(h) && !/공급|세액/.test(h)) c.total = j;
+      if (c.merchant==null && /(가맹점명|가맹점|상호|이용처|사용처)/.test(h)) c.merchant = j;
+      if (c.ded==null && /(공제여부|불공제|공제구분)/.test(h)) c.ded = j;
+      if (c.status==null && /(취소|승인구분|거래구분)/.test(h)) c.status = j;
+    });
+    if (c.supply!=null || c.total!=null){ hi = i; col = c; break; }
+  }
+  if (hi<0) return null;
+  const out = { amount:0, deduct:0, total:0, supply:0, nonDed:0, count:0 };
+  for (let i=hi+1; i<rows.length; i++){
+    const row = rows[i]||[];
+    const first = String(row.find(v=> v!=null && v!=='')||'');
+    if (/합계|소계|총계/.test(first) && !(col.merchant!=null && row[col.merchant])) continue;
+    const sup = col.supply!=null ? toN(row[col.supply]) : null, vt = col.vat!=null ? toN(row[col.vat]) : null;
+    let tot = col.total!=null ? toN(row[col.total]) : null;
+    if (tot==null && sup!=null) tot = sup + (vt||0);
+    if (tot==null || tot===0) continue;
+    const st = col.status!=null ? String(row[col.status]||'') : '';
+    const sign = /취소/.test(st) && tot>0 ? -1 : 1;
+    const mer = col.merchant!=null ? String(row[col.merchant]||'') : '';
+    const ded = col.ded!=null ? String(row[col.ded]||'') : '';
+    const nonDed = /불공제|미공제|^N$/i.test(ded.trim());
+    let amt;
+    if (vat==='exempt' || sup==null) amt = tot;
+    else amt = nonDed ? tot : sup;
+    out.count++; out.total += sign*tot; if (sup!=null) out.supply += sign*sup;
+    if (CARD_TAX_PAY.test(mer)) out.deduct += sign*amt;
+    if (nonDed) out.nonDed += sign*tot;
+    out.amount += sign*amt;
+  }
+  out.cols = col;
+  return out.count ? out : null;
+}
+function handleCardFiles(files, sfx){
+  if (!files || !files.length) return;
+  if (typeof XLSX === 'undefined'){ alert('엑셀 라이브러리를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.'); return; }
+  const vat = (document.getElementById('vatType')||{}).value || 'taxable';
+  const list = [...files]; const sum = { amount:0, deduct:0, total:0, supply:0, nonDed:0, count:0 }; const names = []; const bad = [];
+  let left = list.length;
+  const done = ()=>{
+    if (--left>0) return;
+    if (!sum.count){ alert('카드 사용내역에서 금액 열(공급가액·합계·이용금액 등)을 찾지 못했습니다.' + (bad.length? '\n' + bad.join(', '):'')); return; }
+    const set = (id,v)=>{ const el=document.getElementById(id); if (el){ el.value = fmtMoney(Math.round(v)); } };
+    set('evCardXl'+sfx, sum.amount - sum.deduct);
+    const note = document.getElementById('evCardUpNote');
+    const txt = `📎 ${sfx?'전년':'당해'} 카드 엑셀 ${names.length}개 · ${sum.count}건: 합계 ${won(sum.total)}${sum.supply?` · 공급가액 ${won(sum.supply)}`:''}${sum.nonDed?` · 불공제 ${won(sum.nonDed)}(합계로 반영)`:''}${sum.deduct?` − 세금·보험료 납부 ${won(sum.deduct)} 제외`:''} → <b>${won(sum.amount - sum.deduct)}</b>`;
+    if (note){ note.dataset[sfx?'py':'cur'] = txt; note.innerHTML = [note.dataset.cur, note.dataset.py].filter(Boolean).join('<br>'); }
+    if (bad.length) alert('읽지 못한 파일: ' + bad.join(', '));
+    renderAll();
+  };
+  list.forEach(f=>{
+    const rd = new FileReader();
+    rd.onload = ev=>{
+      try {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), { type:'array' });
+        let ok = false;
+        wb.SheetNames.forEach(n=>{
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, defval:null });
+          const p = parseCardRows(rows, vat);
+          if (p){ ok = true; ['amount','deduct','total','supply','nonDed','count'].forEach(k=> sum[k] += p[k]); }
+        });
+        if (ok) names.push(f.name); else bad.push(f.name);
+      } catch(e){ bad.push(f.name); }
+      done();
+    };
+    rd.readAsArrayBuffer(f);
+  });
 }
 function handleEmpFile(file){
   if (!file) return;
@@ -3697,8 +3786,8 @@ function plExpenseBreakdown(){
 /* 증빙별 경비 구성: 장부 경비(매출원가+판관비 실적) = 적격증빙(8종) + 증빙불요(자동) + 임시계정(자동) + 재고변동 + 무증빙·미분류(차이) */
 function evidenceStats(){
   const {N} = getYears();
-  const cardGross = num('evCard'), cardDeduct = Math.min(num('evCardDeduct'), cardGross);
-  const ev = { taxInv:num('evTaxInv'), inv:num('evInv'), card:cardGross - cardDeduct, cardGross, cardDeduct, cardFx:num('evCardFx'), cash:num('evCash'), wedding:num('evWedding'),
+  const cardGross = num('evCard'), cardDeduct = Math.min(num('evCardDeduct'), cardGross), cardXl = num('evCardXl');
+  const ev = { taxInv:num('evTaxInv'), inv:num('evInv'), card:cardGross - cardDeduct + cardXl, cardGross, cardDeduct, cardXl, cardFx:num('evCardFx'), cash:num('evCash'), wedding:num('evWedding'),
                wage:num('evWage'), bizInc:num('evBizInc'), daily:num('evDaily'), other:num('evOther') };
   const labor = ev.wage + ev.bizInc + ev.daily;
   const qualified = ev.taxInv+ev.inv+ev.card+ev.cardFx+ev.cash+ev.wedding+labor;
@@ -3729,7 +3818,7 @@ function evidenceStats(){
   // 전년(N-1) 연간 증빙 — 비교용
   const pv = { taxInv:num('evTaxInv_py'), inv:num('evInv_py'), cardGross:num('evCard_py'), cardDeduct:num('evCardDeduct_py'), cardFx:num('evCardFx_py'), cash:num('evCash_py'), wedding:num('evWedding_py'),
                wage:num('evWage_py'), bizInc:num('evBizInc_py'), daily:num('evDaily_py'), other:num('evOther_py') };
-  pv.card = pv.cardGross - Math.min(pv.cardDeduct, pv.cardGross);
+  pv.card = pv.cardGross - Math.min(pv.cardDeduct, pv.cardGross) + num('evCardXl_py');
   pv.labor = pv.wage + pv.bizInc + pv.daily;
   pv.qualified = pv.taxInv+pv.inv+pv.card+pv.cardFx+pv.cash+pv.wedding+pv.labor;
   const yP = state.years[N-1] || {};
@@ -3840,7 +3929,7 @@ function evidenceReviewHTML(sc){
   const baseMonths = num('baseMonths') || 12;
   const pct = (a,b)=> b>0 ? (a/b*100).toFixed(1)+'%' : '-';
   const rows = [
-    ['세금계산서', e.ev.taxInv, 'q'],['계산서', e.ev.inv, 'q'],['신용카드(사업용)'+(e.ev.cardDeduct>0?` — 사용액 ${won(e.ev.cardGross)} 중 세금·보험료 납부 ${won(e.ev.cardDeduct)} 제외`:''), e.ev.card, 'q'],['해외 카드 사용분(카드사 자료)', e.ev.cardFx, 'q'],['현금영수증', e.ev.cash, 'q'],['청첩장·부고장(경조사비)', e.ev.wedding, 'q'],
+    ['세금계산서', e.ev.taxInv, 'q'],['계산서', e.ev.inv, 'q'],['신용카드(사업용)'+(e.ev.cardDeduct>0?` — 사용액 ${won(e.ev.cardGross)} 중 세금·보험료 납부 ${won(e.ev.cardDeduct)} 제외`:'')+(e.ev.cardXl?` · 카드사 엑셀 ${won(e.ev.cardXl)} 포함`:''), e.ev.card, 'q'],['해외 카드 사용분(카드사 자료)', e.ev.cardFx, 'q'],['현금영수증', e.ev.cash, 'q'],['청첩장·부고장(경조사비)', e.ev.wedding, 'q'],
     ['근로소득(급여)', e.ev.wage, 'q'],['사업소득(프리랜서)', e.ev.bizInc, 'q'],['일용소득', e.ev.daily, 'q'],
     ['기타 (장부 경비 − 적격증빙)', e.bucket, 'n'],
     ['↳ 그중 증빙 불요 경비(감가상각·4대보험·세금과공과·보험료 등)', e.nonEv, 's2'],
@@ -4244,7 +4333,7 @@ function renderStepSave(s1, hasSavings){
  'adjIn','adjOut','nol','comboDeduction','pensionContrib','yellowUmbrella','otherDeduction',
  'decreasedEmp','empCredit','empCreditCarry','crChild','crBook','crStd','crDiligent','crSocial','crMedical','crEdu','crPension','otherCredit',
  'penalty','midterm','withhold','withholdLocal','extraExpense','extraExpense3',
- 'rentalGross','rentalExpense','wageGross','pensionGross','otherIncomeGross','otherIncomeExpense','otherIncomeExpenseRate','finIncomeGross','evTaxInv','evInv','evCard','evCash','evWedding','evWage','evBizInc','evDaily','evOther','evCardDeduct','evWelfareIns','evCardFx']
+ 'rentalGross','rentalExpense','wageGross','pensionGross','otherIncomeGross','otherIncomeExpense','otherIncomeExpenseRate','finIncomeGross','evTaxInv','evInv','evCard','evCash','evWedding','evWage','evBizInc','evDaily','evOther','evCardDeduct','evWelfareIns','evCardFx','evCardXl']
  .forEach(id=> document.getElementById(id).addEventListener('input', renderAll));
 document.querySelectorAll('[id$="_py"]').forEach(el=> el.addEventListener('input', renderAll));
 document.getElementById('openDate').addEventListener('change', renderAll);
