@@ -662,7 +662,9 @@ table.emp-table td.dim{color:#bbb;}
 .emp-up{color:#2E6B4F;font-weight:700;} .emp-dn{color:#9E3B33;font-weight:700;}
 #repEmp table{break-inside:avoid;}
 .step-save td,.step-save th{text-align:right;white-space:nowrap;} .step-save th{white-space:normal;} .step-save th:nth-child(3){min-width:58px;} .step-save td:first-child,.step-save th:first-child{text-align:left;}
-.step-save tr.step-rate-chg td{background:#FFF7E6;} .step-save .step-down{color:#9E3B33;font-size:10px;} .step-save td.save-pos{color:#2E6B4F;font-weight:700;} .step-save td.save-all{color:#1F4E79;font-weight:700;background:#EEF5FB;}
+.step-save tr.step-rate-chg td{background:#FFF7E6;} .step-save .step-down{color:#9E3B33;font-size:10px;} .step-save td.save-pos{color:#2E6B4F;font-weight:700;} .ev-cmp td:not(:first-child),.ev-cmp th:not(:first-child){text-align:right;white-space:nowrap;} .ev-cmp .ev-dn{color:#9E3B33;font-weight:700;} .ev-cmp .ev-up{color:#2E6B4F;font-weight:700;}
+.ev-list .ev-head th{font-size:11.5px;color:var(--sub);font-weight:600;background:none;} .ev-list td.ev-py{width:150px;min-width:150px;} .ev-list td.ev-py input{width:100%;} .ev-list .ev-head th:nth-child(3){width:150px;}
+.step-save td.save-all{color:#1F4E79;font-weight:700;background:#EEF5FB;}
 </style>
 </head>
 <body>
@@ -845,26 +847,27 @@ table.emp-table td.dim{color:#bbb;}
     <h2><span class="step-no">2-1</span>증빙별 경비 집계 (기준일까지 실적 · 위하고 집계 금액)</h2>
     <p class="hint">위하고에서 기준일(<span class="yN">N</span>.1.1 ~ 기준월 말)까지 수취·신고한 금액을 유형별로 넣으세요. <b id="evVatNote"></b> 손익계산서 경비와 비교해 "증빙 없는 경비"와 "카드 사용액 부족"을 보고서에 보여줍니다. 모르는 칸은 0으로 두면 됩니다.</p>
     <table class="ev-list">
-      <tr><th colspan="3" class="ev-grp">매입 증빙</th></tr>
-      <tr><td class="ev-l">세금계산서</td><td><input type="text" inputmode="decimal" class="money-input" id="evTaxInv" value="0"></td><td class="ev-n" id="evNoteTax">전자·종이 매입세금계산서 공급가액</td></tr>
-      <tr><td class="ev-l">계산서</td><td><input type="text" inputmode="decimal" class="money-input" id="evInv" value="0"></td><td class="ev-n">면세 매입계산서</td></tr>
-      <tr><td class="ev-l">신용카드</td><td><input type="text" inputmode="decimal" class="money-input" id="evCard" value="0"></td><td class="ev-n" id="evNoteCard">사업용 신용·체크카드 사용액</td></tr>
-      <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">↳ 세금·4대보험료 납부액<br><small>(금융결제원 등) 차감</small></td><td><input type="text" inputmode="decimal" class="money-input" id="evCardDeduct" value="0"></td><td class="ev-n">카드로 납부한 국세·지방세·4대보험료·공과금(금융결제원·지로 결제분) — 경비 증빙이 아니므로 카드 사용액에서 뺍니다. 순 카드 경비 <b id="evCardNet">0</b></td></tr>
-      <tr><td class="ev-l">해외 카드 사용분<br><small>(카드사 자료)</small></td><td><input type="text" inputmode="decimal" class="money-input" id="evCardFx" value="0"></td><td class="ev-n">해외 가맹점 결제분은 홈택스(국세청) 사업용 카드 내역에 나오지 않으므로 <b>카드사에서 받은 이용내역</b> 금액(원화 환산)을 따로 넣습니다. 위 신용카드 금액에는 넣지 마세요</td></tr>
-      <tr><td class="ev-l">현금영수증</td><td><input type="text" inputmode="decimal" class="money-input" id="evCash" value="0"></td><td class="ev-n" id="evNoteCash">지출증빙용 현금영수증</td></tr>
-      <tr><td class="ev-l">청첩장·부고장</td><td><input type="text" inputmode="decimal" class="money-input" id="evWedding" value="0"></td><td class="ev-n">경조사비 — 건당 20만원까지 적격증빙 없이 인정</td></tr>
-      <tr><th colspan="3" class="ev-grp">인건비 (원천세 신고분) <button type="button" class="small-btn ghost" style="margin-left:10px;padding:2px 9px;font-size:11.5px;" onclick="fillLaborFromPL(true)">손익계산서 실적으로 채우기</button> <span style="font-weight:400;color:var(--sub);font-size:11px;">— 손익 업로드 시 자동 채움. 원천세 신고액과 다르면 직접 고치세요</span></th></tr>
-      <tr><td class="ev-l">근로소득</td><td><input type="text" inputmode="decimal" class="money-input" id="evWage" value="0"></td><td class="ev-n">직원 급여·상여 (지급명세서 제출분)</td></tr>
-      <tr><td class="ev-l">사업소득</td><td><input type="text" inputmode="decimal" class="money-input" id="evBizInc" value="0"></td><td class="ev-n">프리랜서 3.3% 원천징수 지급액</td></tr>
-      <tr><td class="ev-l">일용소득</td><td><input type="text" inputmode="decimal" class="money-input" id="evDaily" value="0"></td><td class="ev-n">일용근로자 지급액</td></tr>
-      <tr><th colspan="3" class="ev-grp">기타 (적격증빙 외 전부 — 감가상각비·4대보험료·세금과공과·보험료 등 증빙 불요 경비)</th></tr>
-      <tr><td class="ev-l">기타금액</td><td><input type="text" inputmode="decimal" class="money-input" id="evOther" value="0"></td><td class="ev-n">위하고 집계의 기타 합계. 비워 두면 <b>장부 경비 − 적격증빙</b>으로 자동 계산 (<span id="evOtherAuto">0</span>)</td></tr>
+      <tr class="ev-head"><th></th><th><span class="yN">N</span>년 (기준월까지)</th><th><span class="yN1">N-1</span>년 (연간, 선택)</th><th style="text-align:left;font-weight:400;">전년 금액을 넣으면 보고서에서 <b>전년 대비 증빙 구성</b>(카드·현금영수증 감소 등)을 비교합니다 <label style="margin-left:8px;font-weight:600;color:var(--navy);white-space:nowrap;"><input type="checkbox" id="evCmpOn" style="width:auto;" checked> 보고서에 전년 비교 넣기</label></th></tr>
+      <tr><th colspan="4" class="ev-grp">매입 증빙</th></tr>
+      <tr><td class="ev-l">세금계산서</td><td><input type="text" inputmode="decimal" class="money-input" id="evTaxInv" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evTaxInv_py" value="0"></td><td class="ev-n" id="evNoteTax">전자·종이 매입세금계산서 공급가액</td></tr>
+      <tr><td class="ev-l">계산서</td><td><input type="text" inputmode="decimal" class="money-input" id="evInv" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evInv_py" value="0"></td><td class="ev-n">면세 매입계산서</td></tr>
+      <tr><td class="ev-l">신용카드</td><td><input type="text" inputmode="decimal" class="money-input" id="evCard" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evCard_py" value="0"></td><td class="ev-n" id="evNoteCard">사업용 신용·체크카드 사용액</td></tr>
+      <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">↳ 세금·4대보험료 납부액<br><small>(금융결제원 등) 차감</small></td><td><input type="text" inputmode="decimal" class="money-input" id="evCardDeduct" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evCardDeduct_py" value="0"></td><td class="ev-n">카드로 납부한 국세·지방세·4대보험료·공과금(금융결제원·지로 결제분) — 경비 증빙이 아니므로 카드 사용액에서 뺍니다. 순 카드 경비 <b id="evCardNet">0</b></td></tr>
+      <tr><td class="ev-l">해외 카드 사용분<br><small>(카드사 자료)</small></td><td><input type="text" inputmode="decimal" class="money-input" id="evCardFx" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evCardFx_py" value="0"></td><td class="ev-n">해외 가맹점 결제분은 홈택스(국세청) 사업용 카드 내역에 나오지 않으므로 <b>카드사에서 받은 이용내역</b> 금액(원화 환산)을 따로 넣습니다. 위 신용카드 금액에는 넣지 마세요</td></tr>
+      <tr><td class="ev-l">현금영수증</td><td><input type="text" inputmode="decimal" class="money-input" id="evCash" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evCash_py" value="0"></td><td class="ev-n" id="evNoteCash">지출증빙용 현금영수증</td></tr>
+      <tr><td class="ev-l">청첩장·부고장</td><td><input type="text" inputmode="decimal" class="money-input" id="evWedding" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evWedding_py" value="0"></td><td class="ev-n">경조사비 — 건당 20만원까지 적격증빙 없이 인정</td></tr>
+      <tr><th colspan="4" class="ev-grp">인건비 (원천세 신고분) <button type="button" class="small-btn ghost" style="margin-left:10px;padding:2px 9px;font-size:11.5px;" onclick="fillLaborFromPL(true)">손익계산서 실적으로 채우기</button> <span style="font-weight:400;color:var(--sub);font-size:11px;">— 손익 업로드 시 자동 채움. 원천세 신고액과 다르면 직접 고치세요</span></th></tr>
+      <tr><td class="ev-l">근로소득</td><td><input type="text" inputmode="decimal" class="money-input" id="evWage" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evWage_py" value="0"></td><td class="ev-n">직원 급여·상여 (지급명세서 제출분)</td></tr>
+      <tr><td class="ev-l">사업소득</td><td><input type="text" inputmode="decimal" class="money-input" id="evBizInc" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evBizInc_py" value="0"></td><td class="ev-n">프리랜서 3.3% 원천징수 지급액</td></tr>
+      <tr><td class="ev-l">일용소득</td><td><input type="text" inputmode="decimal" class="money-input" id="evDaily" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evDaily_py" value="0"></td><td class="ev-n">일용근로자 지급액</td></tr>
+      <tr><th colspan="4" class="ev-grp">기타 (적격증빙 외 전부 — 감가상각비·4대보험료·세금과공과·보험료 등 증빙 불요 경비)</th></tr>
+      <tr><td class="ev-l">기타금액</td><td><input type="text" inputmode="decimal" class="money-input" id="evOther" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evOther_py" value="0"></td><td class="ev-n">위하고 집계의 기타 합계. 비워 두면 <b>장부 경비 − 적격증빙</b>으로 자동 계산 (<span id="evOtherAuto">0</span>)</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;">↳ 복리후생비 계정에 포함된 4대보험료</td><td><input type="text" inputmode="decimal" class="money-input" id="evWelfareIns" value="0"></td><td class="ev-n">위하고 전표상 건강·장기요양·고용·산재보험(직원분·대표 본인분)이 <b>복리후생비</b>로 분개된 금액. 증빙 불요 경비로 집계하고, 복리후생비 10% 검토에서도 제외. 국민연금(세금과공과)·계정명이 '건강보험' 등인 경우는 자동 집계되므로 입력하지 않음</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">↳ 증빙 불요 경비</td><td id="evAutoNonEv" style="text-align:right;color:var(--sub);">0</td><td class="ev-n" id="evAutoNonEvList">감가상각비·4대보험·세금과공과·보험료·퇴직급여·이자 등 — 손익계산서에서 자동</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">※ 재고 증감(기초·기말)</td><td id="evAutoInv" style="text-align:right;color:var(--sub);">0</td><td class="ev-n" id="evAutoInvNote">기말재고 증가분은 매입 세금계산서를 받았어도 당기 경비 아님 → 기타가 음수가 될 수 있음(정상)</td></tr>
       <tr id="evRestRow" style="display:none;"><td class="ev-l" style="padding-left:22px;color:#9E3B33;">↳ 확인 필요 차이</td><td id="evAutoRest" style="text-align:right;color:#9E3B33;font-weight:700;">0</td><td class="ev-n" id="evAutoRestNote">기타 − 증빙 불요 − 재고 변동. 입력한 증빙·자동 집계로 설명되지 않는 금액 → 아래 후보 확인</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">※ 임시계정(장부 과목)</td><td id="evAutoTemp" style="text-align:right;color:#9E3B33;font-weight:700;">0</td><td class="ev-n" id="evAutoTempList">임시계정·가지급금 등 — 손익계산서에서 자동 · 카드·통장 등 위 증빙 유형에 이미 포함된 금액이라 합계에 더하지 않음 · 개인 지출 의심</td></tr>
-      <tr class="ev-sum"><td class="ev-l">합계</td><td id="evTotalCell" style="text-align:right;font-weight:700;">0</td><td class="ev-n">장부 경비(당기 매입+판관비 실적) <b id="evBookCell">0</b> · 적격증빙 <b id="evQualCell">0</b> <span id="evMismatch"></span></td></tr>
+      <tr class="ev-sum"><td class="ev-l">합계</td><td id="evTotalCell" style="text-align:right;font-weight:700;">0</td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evBook_py" value="0" title="전년 장부 경비(당기 매입 + 판관비). 0이면 전년 손익계산서(매출원가+판관비)로 자동"><div id="evBookPyAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-n">장부 경비(당기 매입+판관비 실적) <b id="evBookCell">0</b> · 적격증빙 <b id="evQualCell">0</b> <span id="evMismatch"></span></td></tr>
     </table>
     <div id="evHint" style="font-size:12px;color:var(--sub);line-height:1.6;margin:8px 0 0;"></div>
   </div>
@@ -3722,7 +3725,19 @@ function evidenceStats(){
   const total = qualified + bucket;
   const mismatch = bookExp - total;   // 기타금액을 직접 입력한 경우에만 0이 아닐 수 있음
   const tempBook = temp, tempOverlap = 0;
-  return { ev, labor, qualified, bucket, nonEv, welfareIns, nonEvItems: br.nonEv, inventory, invItems: br.invItems||[], cogsAct, sgaAct, purchases, temp, tempBook, tempOverlap, tempItems: br.temp, other, otherAuto: ev.other<=0, remainderCalc, total, bookExp, mismatch, actSales, entered: qualified>0 };
+  // 전년(N-1) 연간 증빙 — 비교용
+  const pv = { taxInv:num('evTaxInv_py'), inv:num('evInv_py'), cardGross:num('evCard_py'), cardDeduct:num('evCardDeduct_py'), cardFx:num('evCardFx_py'), cash:num('evCash_py'), wedding:num('evWedding_py'),
+               wage:num('evWage_py'), bizInc:num('evBizInc_py'), daily:num('evDaily_py'), other:num('evOther_py') };
+  pv.card = pv.cardGross - Math.min(pv.cardDeduct, pv.cardGross);
+  pv.labor = pv.wage + pv.bizInc + pv.daily;
+  pv.qualified = pv.taxInv+pv.inv+pv.card+pv.cardFx+pv.cash+pv.wedding+pv.labor;
+  const yP = state.years[N-1] || {};
+  pv.bookAuto = (yP['Ⅱ. 매출원가']||0) + (yP['Ⅳ. 판매비와 관리비']||0);
+  pv.book = num('evBook_py') || pv.bookAuto || (pv.qualified + Math.max(pv.other,0));
+  pv.bucket = pv.other>0 ? pv.other : (pv.book - pv.qualified);
+  pv.sales = yP['Ⅰ. 매출액'] || 0;
+  pv.has = pv.qualified > 0;
+  return { ev, pv, labor, qualified, bucket, nonEv, welfareIns, nonEvItems: br.nonEv, inventory, invItems: br.invItems||[], cogsAct, sgaAct, purchases, temp, tempBook, tempOverlap, tempItems: br.temp, other, otherAuto: ev.other<=0, remainderCalc, total, bookExp, mismatch, actSales, entered: qualified>0 };
 }
 /* 인건비 증빙칸: 손익계산서 실적(기준일까지)에서 자동 채움 — 직원급여·상여(근로), 사업소득급여·외주(사업), 잡급·일용(일용) */
 function laborFromPL(){
@@ -3748,6 +3763,7 @@ function fillLaborFromPL(force){
   if (force) renderAll();
 }
 ['evWage','evBizInc','evDaily'].forEach(id=>{ const el=document.getElementById(id); if (el) el.addEventListener('input', ()=>{ el.dataset.touched='1'; }); });
+document.querySelectorAll('.ev-list tr').forEach(tr=>{ if (tr.querySelector('th')) return; if (!tr.querySelector('.ev-py') && tr.cells.length===3){ const td = tr.insertCell(2); td.className='ev-py'; } });
 
 /* 과세유형에 따른 증빙 금액 기준 안내: 면세는 매입세액 불공제 → 장부 경비가 부가세 포함(공급대가) */
 function renderVatNotes(){
@@ -3769,6 +3785,7 @@ function renderEvidenceHint(){
   const e = evidenceStats();
   const st = (id,v)=>{ const el=document.getElementById(id); if (el) el.textContent = v; };
   st('evTotalCell', won(e.total)); st('evBookCell', won(e.bookExp)+'원'); st('evQualCell', won(e.qualified)+'원'); st('evCardNet', won(e.ev.card)+'원');
+  st('evBookPyAuto', e.pv.bookAuto && !num('evBook_py') ? '자동 '+won(e.pv.bookAuto) : '');
   st('evAutoNonEv', won(e.nonEv)); st('evAutoInv', '비교 제외'); st('evAutoTemp', won(e.temp)); st('evOtherAuto', won(e.bookExp - e.qualified)+'원');
   st('evAutoNonEvList', (e.nonEvItems.length||e.inventory) ? (e.nonEvItems.map(it=> `${it.name} ${won(it.amt)}`).join(' · ') + (e.welfareIns ? ` · 복리후생비 내 4대보험료 ${won(e.welfareIns)}` : '')) : '감가상각비·4대보험·세금과공과·퇴직급여·이자 등 — 손익 업로드 후 자동 (해당 과목 없음)');
   st('evAutoTempList', e.tempItems.length ? e.tempItems.map(it=> `${it.name} ${won(it.amt)}`).join(' · ') + ' — 개인 지출 의심, 정리 필요' : '임시계정·가지급금 등 미정리 금액 — 해당 과목 없음');
@@ -3808,6 +3825,13 @@ function evidenceReviewHTML(sc){
   ].filter(r=> r[1]!==0 || ['세금계산서','신용카드(사업용)','현금영수증','근로소득(급여)'].includes(r[0]));
   const mx = Math.max(...rows.map(r=> Math.abs(r[1])), 1);
   const bars = rows.map(r=> `<tr${r[2]==='s'?' style="color:#9E3B33;font-size:11.5px;"':(r[2]==='s2'?' style="color:var(--sub);font-size:11.5px;"':'')}><td>${r[0]}</td><td>${won(r[1])}</td><td>${pct(r[1], e.bookExp)}</td><td style="text-align:left;">${r[2]==='s2'?'':`<div class="ev-bar ${r[2]==='q'?'q':(r[2]==='n'?'ne':'nq')}" style="width:${Math.max(Math.abs(r[1])/mx*100,1).toFixed(0)}%"></div>`}</td></tr>`).join('');
+  const P = e.pv, cmp = P.has && (document.getElementById('evCmpOn')||{checked:true}).checked, ann = v=> v*12/baseMonths, N1 = N-1;
+  const pyOf = { '세금계산서':P.taxInv, '계산서':P.inv, '해외 카드 사용분(카드사 자료)':P.cardFx, '현금영수증':P.cash, '청첩장·부고장(경조사비)':P.wedding, '근로소득(급여)':P.wage, '사업소득(프리랜서)':P.bizInc, '일용소득':P.daily, '기타 (장부 경비 − 적격증빙)':P.bucket };
+  const pyVal = r0=> r0.startsWith('신용카드') ? P.card : pyOf[r0];
+  const chgCell = (cur, py, inv)=> { if (!py) return '-'; const c = ann(cur)/py - 1; return `<span class="${(inv?c>=0.2:c<=-0.2)?'ev-dn':((inv?c<=-0.2:c>=0.2)?'ev-up':'')}">${c>=0?'+':''}${(c*100).toFixed(0)}%</span>`; };
+  const ppCell = (cur, py, inv)=> { if (!(e.bookExp>0 && P.book>0)) return '-'; const d = (cur/e.bookExp - (py||0)/P.book)*100; return `<span class="${(inv?d>=5:d<=-5)?'ev-dn':((inv?d<=-5:d>=5)?'ev-up':'')}">${d>=0?'+':''}${d.toFixed(1)}%p</span>`; };
+  const cmpRows = cmp ? rows.map(r=> { const py = (r[2]==='s'||r[2]==='s2') ? null : pyVal(r[0]);
+      return `<tr${r[2]==='s'?' style="color:#9E3B33;font-size:11.5px;"':(r[2]==='s2'?' style="color:var(--sub);font-size:11.5px;"':'')}><td>${r[0]}</td><td>${won(r[1])}</td><td>${pct(r[1], e.bookExp)}</td><td>${(r[2]==='s'||r[2]==='s2')?'':won(ann(r[1]))}</td><td>${py==null?'':won(py)}</td><td>${py==null?'':pct(py, P.book)}</td><td>${py==null?'':chgCell(r[1], py, r[2]==='n')}</td><td>${py==null?'':ppCell(r[1], py, r[2]==='n')}</td></tr>`; }).join('') : '';
   const cardRatio = e.actSales>0 ? (e.ev.card+e.ev.cardFx)/e.actSales*100 : null;
   const qRatio = e.bookExp>0 ? e.qualified/e.bookExp*100 : null;
   const badRatio = e.bookExp>0 ? e.temp/e.bookExp*100 : null;
@@ -3816,6 +3840,32 @@ function evidenceReviewHTML(sc){
   else if (cardRatio!==null && cardRatio<5) msgs.push(`<b>카드 사용액이 실적 매출의 ${cardRatio.toFixed(1)}%에 불과합니다.</b> 소모품·광고·접대·차량 등 일상 경비가 카드로 잡히지 않고 있어 경비 자체가 부족합니다.`);
   if (e.temp>0) msgs.push(`<b>임시계정 ${won(e.temp)}원</b>은 카드·통장으로 나갔지만 용도(과목)가 정리되지 않은 지출입니다. 사업 관련이면 과목을 정리해 경비로, 개인 지출이면 인출금으로 빼야 합니다. 그대로 두면 경비에서 부인될 수 있습니다.`);
   if (qRatio!==null && qRatio>=85) msgs.push(`적격증빙이 장부 경비의 ${qRatio.toFixed(0)}%를 차지해 증빙 상태는 양호합니다.`);
+  if (cmp){
+    const salesChg = P.sales>0 && e.actSales>0 ? ann(e.actSales)/P.sales - 1 : null;
+    const sTxt = salesChg!==null ? ` (같은 기간 매출은 연환산 ${salesChg>=0?'+':''}${(salesChg*100).toFixed(0)}%)` : '';
+    const chk = (label, cur, py, tip)=>{
+      if (!(py>0)) return;
+      const c = ann(cur)/py - 1, d = e.bookExp>0 && P.book>0 ? (cur/e.bookExp - py/P.book)*100 : 0;
+      if (c<=-0.2 || d<=-5) msgs.push(`<b>${N1}년 대비 ${label}이(가) 크게 줄었습니다.</b> ${N}년 연환산 ${won(ann(cur))}원 vs ${N1}년 ${won(py)}원(${(c*100).toFixed(0)}%)${sTxt}, 장부 경비 대비 비중 ${(py/P.book*100).toFixed(1)}% → ${(cur/e.bookExp*100).toFixed(1)}%. ${tip}`);
+    };
+    chk('사업용 카드 사용액', e.ev.card+e.ev.cardFx, P.card+P.cardFx, '사업 지출이 개인 카드·현금으로 결제되고 있지 않은지, 홈택스 사업용 카드 등록이 빠진 카드가 없는지 확인해 주세요.');
+    chk('현금영수증', e.ev.cash, P.cash, '현금 지출 시 지출증빙용 현금영수증(사업자번호)을 받고 있는지 확인해 주세요.');
+    chk('매입 세금계산서·계산서', e.ev.taxInv+e.ev.inv, P.taxInv+P.inv, '매입처에서 세금계산서를 발행받지 않았거나 지연 발행된 건이 없는지 확인해 주세요.');
+    chk('인건비 신고액', e.labor, P.labor, '인원 감소인지, 지급명세서 미제출 인건비가 있는지 확인해 주세요.');
+    const q0 = P.book>0 ? P.qualified/P.book*100 : null;
+    if (q0!==null && qRatio!==null && qRatio - q0 <= -5) msgs.push(`<b>적격증빙 비율이 ${N1}년 ${q0.toFixed(1)}% → ${N}년 ${qRatio.toFixed(1)}%로 낮아졌습니다.</b> 증빙 없이 처리된 경비가 늘었는지 점검이 필요합니다.`);
+    else if (q0!==null && qRatio!==null) msgs.push(`적격증빙 비율: ${N1}년 ${q0.toFixed(1)}% → ${N}년 ${qRatio.toFixed(1)}%${qRatio-q0>=0?' (유지·개선)':''}.`);
+  }
+  if (cmp) return `<div class="plr-item full">
+    <div class="plr-h"><span>⑦ 증빙별 경비 구성 — ${N1}년 대비 (${N}.1.1~${baseMonths}월 말 실적 · 연환산 ×12/${baseMonths})</span><span class="amt">적격증빙 ${won(e.qualified)}원 / 장부 경비 ${won(e.bookExp)}원 ${qRatio!==null?`<span class="plr-flag ${qRatio>=85?'ok':'warn'}">${qRatio.toFixed(1)}%</span>`:''}</span></div>
+    <table class="plr-tbl ev-cmp">
+      <tr><th>증빙 유형</th><th>${N}년 실적</th><th>비중</th><th>${N}년 연환산</th><th>${N1}년</th><th>비중</th><th>증감<br><span class="thsub">연환산 대비</span></th><th>비중 증감</th></tr>
+      ${cmpRows}
+      <tr class="sum"><td>합계 (= 장부 경비: 당기 매입 + 판관비)</td><td>${won(e.total)}</td><td>${pct(e.total,e.bookExp)}</td><td>${won(ann(e.total))}</td><td>${won(P.book)}</td><td>100.0%</td><td>${chgCell(e.total, P.book)}</td><td></td></tr>
+      <tr class="sum"><td>적격증빙 합계</td><td>${won(e.qualified)}</td><td>${pct(e.qualified,e.bookExp)}</td><td>${won(ann(e.qualified))}</td><td>${won(P.qualified)}</td><td>${pct(P.qualified,P.book)}</td><td>${chgCell(e.qualified, P.qualified)}</td><td>${ppCell(e.qualified, P.qualified)}</td></tr>
+    </table>
+    <div class="plr-q">${msgs.map(m=> `<div>· ${m}</div>`).join('')}<div style="margin-top:4px;"><b>세금은 증빙 싸움입니다.</b> 모든 카드 사용이 경비는 아니지만, 카드·현금영수증 없이 쓴 사업 지출은 경비로 남지 않습니다. 남은 기간(${baseMonths>=12?'연말까지':baseMonths+1+'~12월'}) 지출은 사업용 카드와 세금계산서로 받아 주세요.</div></div>
+  </div>`;
   return `<div class="plr-item full">
     <div class="plr-h"><span>⑦ 증빙별 경비 구성 (${N}.1.1~${baseMonths}월 말 실적)</span><span class="amt">적격증빙 ${won(e.qualified)}원 / 장부 경비 ${won(e.bookExp)}원 ${qRatio!==null?`<span class="plr-flag ${qRatio>=85?'ok':'warn'}">${qRatio.toFixed(1)}%</span>`:''}</span></div>
     <table class="plr-tbl">
@@ -4162,7 +4212,7 @@ function renderStepSave(s1, hasSavings){
  .forEach(id=> document.getElementById(id).addEventListener('input', renderAll));
 document.querySelectorAll('[id$="_py"]').forEach(el=> el.addEventListener('input', renderAll));
 document.getElementById('openDate').addEventListener('change', renderAll);
-['redKind','startupRate','insMode','insPension'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
+['redKind','startupRate','insMode','insPension','evCmpOn'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
 document.getElementById('otherIncomeSeparate').addEventListener('change', renderAll);
 document.getElementById('otherExpAuto').addEventListener('change', renderAll);
 document.getElementById('minTaxOn').addEventListener('change', renderAll);
