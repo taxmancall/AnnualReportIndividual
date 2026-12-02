@@ -3170,7 +3170,7 @@ function parseTaxReturn(lines){
   /* 사업소득금액이 '세액의 계산' 표에 없을 때:
      ① 종합소득금액 및 결손금·이월결손금공제명세서 — 소득구분 행 '사업소득(부동산임대업 외)'·'부동산임대업의 사업소득' 첫 숫자(소득별 소득금액)
      ② 사업소득명세서 — 필요경비 아래 '소득금액' 행(사업장별 가로 나열: 합계가 맨 끝에 있으면 그 값, 없으면 합) */
-  let bizAlt = null, bizSites = null;
+  let bizAlt = null, bizSites = null, sites = null;
   { const lbl = l=> norm(l).replace(/^[^가-힣]*/,'');
     let b1 = null, b2 = null;
     lines.forEach(l=>{ const t = lbl(l); const vv = nums(tight(l).replace(/^.*?소득(\([^)]*\))?/,''));
@@ -3191,6 +3191,19 @@ function parseTaxReturn(lines){
     const rowsV = (b1!=null || b2!=null) ? (b1||0) + (b2||0) : null;
     const fV = v('biz',0);
     if (sheetOk){ bizAlt = sheetOk.v; bizSites = sheetOk.sites; }
+    /* 사업소득명세서 사업장별 내역: 업종코드·필요경비·소득금액 행(빈칸이 있는 총수입금액은 필요경비 + 소득금액으로 복원) */
+    if (sheetOk){
+      const rowOf = re=>{ for (const l of lines){ if (re.test(lbl(l))) { const vv = nums(tight(l).replace(/^.*?(코드|경비|금액)/,'')); if (vv.length) return { l, vv }; } } return null; };
+      const n = sheetOk.sites.length;
+      const exp = rowOf(/^필요경비/), sal = rowOf(/^총수입금액/);
+      const codeLine = lines.find(l=> /^주업종코드/.test(lbl(l)));
+      const codes = codeLine ? (codeLine.match(/\b\d{6}\b/g)||[]) : [];
+      // 사업장 수 + 합계 칸이 모두 있을 때만 그대로 사용(빈칸이 있으면 칸이 밀리므로 필요경비 + 소득금액으로 복원)
+      const full = row=> row && row.vv.length === n+1 && Math.abs(row.vv.slice(0,n).reduce((a,x)=> a+x,0) - row.vv[n]) < 1;
+      const expV = full(exp) ? exp.vv.slice(0, n) : null;
+      const salV = full(sal) ? sal.vv.slice(0, n) : null;
+      sites = sheetOk.sites.map((inc, i)=> ({ code: codes[i]||'', inc, exp: expV ? expV[i] : null, sales: salV ? salV[i] : (expV ? expV[i] + inc : null) }));
+    }
     else if (ok(fV)) bizAlt = fV;
     else if (ok(rowsV)) bizAlt = rowsV;
     else if (sheetLoose){ bizAlt = sheetLoose.v; bizSites = sheetLoose.sites; }
@@ -3200,7 +3213,7 @@ function parseTaxReturn(lines){
     income: v('income',0), deduction: v('ded',0), taxBase: v('base',0), calcTax: v('calc',0), reduction: v('red',0), credit: v('cr',0),
     decided: dec2!=null ? dec2 : v('dec',0), localDecided: dec2!=null ? null : v('dec',1), ruralDecided: rural2!=null ? rural2 : v('dec',2),
     penalty: v('pen',0), penaltyLocal: twoCol ? null : v('pen',1), prepaid: v('prepaid',0), prepaidLocal: twoCol ? null : v('prepaid',1), midterm: v('mid',0),
-    payable: v('pay',0), salesMain: v('sales',0), sales: (()=>{ const vv = f.sales ? f.sales.v : []; if (vv.length>=2){ const last = vv[vv.length-1], hs = vv.slice(0,-1).reduce((a,x)=> a+x,0); if (Math.abs(hs-last)<1) return last; } return vv.length ? vv[0] : null; })(), biz: bizAlt, bizSites, lines: f
+    payable: v('pay',0), salesMain: (sites && sites[0].sales!=null) ? sites[0].sales : v('sales',0), sales: (()=>{ const vv = f.sales ? f.sales.v : []; if (vv.length>=2){ const last = vv[vv.length-1], hs = vv.slice(0,-1).reduce((a,x)=> a+x,0); if (Math.abs(hs-last)<1) return last; } return vv.length ? vv[0] : null; })(), biz: bizAlt, bizSites, sites, bizMain: sites ? sites[0].inc : (bizSites ? bizSites[0] : null), lines: f
   };
 }
 async function handleTaxPdf(file, k){
@@ -3221,7 +3234,11 @@ async function handleTaxPdf(file, k){
     renderPastPdf(); renderUploadStatus();
   } catch(e){ alert('신고서 PDF를 읽지 못했습니다: ' + e.message); }
 }
-const PAST_PDF_ROWS = [['sales','총수입금액(매출)'],['biz','사업소득금액'],['income','종합소득금액'],['deduction','소득공제 합계'],['taxBase','과세표준'],['calcTax','산출세액'],['reduction','세액감면'],['credit','세액공제'],['decided','결정세액(종합소득세)'],['penalty','가산세'],['midterm','중간예납세액'],['prepaid','기납부세액 합계'],['payable','납부(환급)할 총세액'],['localDecided','지방소득세 결정세액'],['penaltyLocal','지방소득세 가산세'],['prepaidLocal','지방소득세 기납부'],['ruralDecided','농어촌특별세']];
+const PAST_PDF_ROWS = [['#','사업소득 (사업소득명세서)'],['salesMain','메인(주사업장) 매출'],['sales','전체 매출 (총수입금액 합계)'],['bizMain','메인(주사업장) 사업소득금액'],['biz','전체 사업소득금액 (합계)'],['@sites',''],
+  ['#','종합소득 · 공제'],['income','종합소득금액'],['deduction','소득공제 합계'],['taxBase','과세표준'],
+  ['#','세액 (종합소득세)'],['calcTax','산출세액'],['reduction','세액감면'],['credit','세액공제'],['decided','결정세액'],['penalty','가산세'],['ruralDecided','농어촌특별세'],
+  ['#','기납부 · 납부'],['midterm','중간예납세액'],['prepaid','기납부세액 합계'],['payable','납부(환급)할 총세액'],
+  ['#','지방소득세 (별도 신고서 — 종합소득세 신고서에 없으면 직접 입력)'],['localDecided','지방소득세 결정세액'],['penaltyLocal','지방소득세 가산세'],['prepaidLocal','지방소득세 기납부']];
 /* STEP 2 업로드 현황: 직원이 무엇을 올렸는지 한눈에 */
 function renderUploadStatus(){
   const el = document.getElementById('uploadStatus'); if (!el) return;
@@ -3234,6 +3251,16 @@ function renderUploadStatus(){
   ];
   el.innerHTML = '<b style="font-size:12px;color:var(--navy);margin-right:4px;">업로드 현황</b>' + chips.map(([l,v])=> `<span class="chip ${v?'ok':''}">${v?'✓':'○'} ${l}${v?' · '+v:''}</span>`).join('');
 }
+/* 인식 결과: 사업장별 내역(읽기 전용) — 1번 칸 = 주사업장(메인), 나머지 = 서브 */
+function pdfSiteRows(P, ks){
+  const n = Math.max(0, ...ks.map(k=> (P[k].sites||[]).length)); if (!n) return '';
+  let h = '';
+  for (let i=0; i<n; i++){
+    h += `<tr><td style="padding-left:18px;color:var(--sub);font-size:12px;">↳ 사업장 ${i+1}${i===0?' (주사업장=메인)':''}</td>${ks.map(k=>{ const x = (P[k].sites||[])[i];
+      return `<td style="font-size:11.5px;color:var(--sub);text-align:right;line-height:1.5;">${x ? `업종 ${x.code||'-'}<br>매출 ${x.sales!=null?won(x.sales):'-'} · 경비 ${x.exp!=null?won(x.exp):'-'}<br><b style="color:var(--ink);">소득 ${won(x.inc)}</b>` : '-'}</td>`; }).join('')}</tr>`;
+  }
+  return h;
+}
 function renderPastPdf(){
   const boxes = document.querySelectorAll('.past-pdf-result'); if (!boxes.length) return;
   const P = state.pastPdf || {}; const {N1} = getYears();
@@ -3241,7 +3268,8 @@ function renderPastPdf(){
   if (!ks.length){ boxes.forEach(b=> b.innerHTML = ''); return; }
   const html = `<div class="pdf-res"><b>인식한 값</b> <span style="color:var(--sub);">— 칸을 고친 뒤 [채우기]를 누르면 아래 ③ 과거 2개년 신고 결과 입력 표에 들어갑니다. 비어 있는 항목은 인식하지 못한 것이니 직접 입력하세요.</span>
     <table><tr><th>항목</th>${ks.map(k=> `<th>${k===1?N1:N1-1}년<br><small style="font-weight:400;color:var(--sub);">${esc(P[k].file||'')}${P[k].year?' · '+P[k].year+'년 귀속':''}</small></th>`).join('')}</tr>
-    ${PAST_PDF_ROWS.map(([key,lab])=> `<tr><td>${lab}</td>${ks.map(k=> `<td><input type="text" inputmode="decimal" class="money-input" style="width:130px;text-align:right;" value="${P[k][key]!=null?fmtMoney(P[k][key]):''}" onchange="state.pastPdf[${k}]['${key}']=this.value===''?null:unfmtMoney(this.value)"></td>`).join('')}</tr>`).join('')}
+    ${PAST_PDF_ROWS.map(([key,lab])=> key==='#' ? `<tr><td colspan="${ks.length+1}" style="background:#EEF3F8;font-weight:700;color:var(--navy);padding:5px 8px;">${lab}</td></tr>`
+      : key==='@sites' ? pdfSiteRows(P, ks) : `<tr><td>${lab}</td>${ks.map(k=> `<td><input type="text" inputmode="decimal" class="money-input" style="width:130px;text-align:right;" value="${P[k][key]!=null?fmtMoney(P[k][key]):''}" onchange="state.pastPdf[${k}]['${key}']=this.value===''?null:unfmtMoney(this.value)"></td>`).join('')}</tr>`).join('')}
     <tr><td></td>${ks.map(k=> `<td><button type="button" class="small-btn" onclick="fillPastFromPdf(${k})">${k===1?N1:N1-1}년 칸에 채우기</button></td>`).join('')}</tr></table>
     ${ks.map(k=>{ const L = (window.__taxPdfLinesBy||{})[k]||[]; const hit = L.filter(l=> /산출|농어촌|농특|결정|과세표준|가산세|기납부|감면|공제|지방소득|사업소득|소득금액|총수입|필요경비/.test(l.replace(/\s/g,''))); return hit.length ? `<details style="margin-top:6px;"><summary style="cursor:pointer;color:var(--sub);">${k===1?N1:N1-1}년 PDF에서 읽은 원문 줄 보기 (인식이 틀리면 이 내용을 캡처해 보내주세요)</summary><pre style="white-space:pre-wrap;font-size:11px;background:#fff;border:1px solid #eee;padding:6px;max-height:260px;overflow:auto;">${hit.map(esc).join('\n')}</pre></details>` : ''; }).join('')}</div>`;
   // 업로드한 곳(STEP 1 또는 STEP 4) 아래에만 표시
@@ -3306,13 +3334,13 @@ function fillPastFromPdf(k){
   if (r.salesMain || r.sales) set('pastSales'+k, r.salesMain || r.sales);
   if (r.sales) set('pastTSales'+k, r.sales); if (r.biz!=null) set('pastTInc'+k, r.biz);   // 메인 사업장 매출 = 사업소득명세서 첫 칸(주사업장), 전체 합계는 3개년 비교 '전체' 행에
   const othNow = cur('pastOther'+k);
-  if (r.bizSites && r.bizSites.length > 1 && r.income!=null){ set('pastIncome'+k, r.bizSites[0]); set('pastOther'+k, r.income - r.bizSites[0]); }
+  if (r.bizMain!=null && r.biz!=null && r.income!=null){ set('pastIncome'+k, r.bizMain); set('pastOther'+k, r.income - r.bizMain); }
   else {
   const biz = r.biz!=null ? r.biz : (r.income!=null ? r.income - othNow : null);   // 사업소득금액 미인식: 종합소득금액 − 이미 입력한 타소득금액
   set('pastIncome'+k, biz);
   if (r.biz==null && r.income!=null && othNow && !overwrite){ const el = document.getElementById('pastIncome'+k); if (el){ el.value = fmtMoney(biz); filled.push('pastIncome'+k); } }
   }
-  if (r.income!=null && r.biz!=null) set('pastOther'+k, Math.max(r.income - r.biz, 0));
+  if (r.income!=null && r.biz!=null && r.bizMain==null) set('pastOther'+k, Math.max(r.income - r.biz, 0));
   set('pastTax'+k, r.decided); set('pastRural'+k, r.ruralDecided || 0); set('ruralIn'+sfx, r.ruralDecided || 0);
   // 소득공제: 항목별 입력 합계가 PDF 합계와 같으면 유지, 아니면(덮어쓰기일 때) 합계를 '소득공제(인적공제 등)'에
   const dedSum = dedIds.reduce((a,id)=> a + cur(id), 0);
@@ -4183,6 +4211,30 @@ function renderLoanSection(sc){
 /* 보고서 첫 장: 과거 2개년 신고 결과 vs 당해연도(①안) 비교 */
 /* 국세(결정세액) → 지방소득세 10%(10원 미만 절사)를 더한 총 세금 */
 function natToTotal(nat, rural){ return nat===null ? null : nat + Math.floor(nat*0.1/10)*10 + (Number(rural)||0); }
+/* 사업장별 3개년: 과거는 신고서 사업소득명세서(사업장 순서), 당해는 메인·서브 입력 — 신고서 1번 칸 = 메인, 2번부터 서브 순서로 맞춤 */
+function siteYearTable(S){
+  const {N,N1,N2} = getYears(); const P = state.pastPdf || {};
+  const s2 = (P[2]&&P[2].sites)||[], s1 = (P[1]&&P[1].sites)||[];
+  const cur = [{ name: '메인', sales: null, inc: null, main:true }].concat(state.extraBiz.map((b,i)=> ({ name: b.name || `서브${i+1}`, sales: Number(b.sales)||0, inc: (Number(b.income)||0) })));
+  if (S){ cur[0].sales = S.sales; cur[0].inc = S.mainBizIncome; }
+  const n = Math.max(s2.length, s1.length, cur.length);
+  if (n < 2 || (!s2.length && !s1.length)) return '';
+  const m = v=> v==null ? '-' : won(v);
+  const pc = (inc, sal)=> (inc!=null && sal>0) ? `<br><span style="color:#8A909A;font-size:.85em;">${(inc/sal*100).toFixed(1)}%</span>` : '';
+  const cell = x=> x ? `<td>${m(x.sales)}</td><td>${m(x.inc)}${pc(x.inc, x.sales)}</td>` : '<td>-</td><td>-</td>';
+  let rows = '', t = { a:[0,0,0], b:[0,0,0] };
+  for (let i=0; i<n; i++){
+    const a = s2[i], b = s1[i], c = cur[i];
+    const name = c ? c.name : `사업장 ${i+1}`; const code = (b&&b.code) || (a&&a.code) || '';
+    rows += `<tr><td>${esc(name)}${code?` <span style="color:#8A909A;font-size:.85em;">(${code})</span>`:''}</td>${cell(a)}${cell(b)}${cell(c ? { sales:c.sales, inc:c.inc } : null)}</tr>`;
+  }
+  const tot = arr=> arr.length ? { sales: arr.reduce((x,y)=> x+(y.sales||0),0), inc: arr.reduce((x,y)=> x+(y.inc||0),0) } : null;
+  rows += `<tr style="font-weight:700;background:#F6F1E4;"><td>합계</td>${cell(tot(s2))}${cell(tot(s1))}${cell(tot(cur))}</tr>`;
+  return `<div style="margin:14px 0 4px;font-size:13px;font-weight:800;color:var(--navy);">사업장별 매출 · 사업소득금액 (${N2}·${N1}년 신고서 사업소득명세서 / ${N}년 추정)</div>
+  <table class="rep-table yearcmp"><tr><th rowspan="2">사업장</th><th colspan="2">${N2}년 신고</th><th colspan="2">${N1}년 신고</th><th colspan="2">${N}년 추정(①안)</th></tr>
+    <tr><th>매출</th><th>소득금액 · 마진율</th><th>매출</th><th>소득금액 · 마진율</th><th>매출</th><th>소득금액 · 마진율</th></tr>${rows}</table>
+  <p style="font-size:11px;color:var(--sub);margin:4px 0 0;">※ 과거 연도는 신고서 사업소득명세서의 사업장 순서대로(1번 = 주사업장 = 메인, 2번부터 서브 순서) 표시합니다. 사업장 순서가 다르면 STEP 1 사업장 표의 서브 순서를 신고서와 맞춰 주세요.</p>`;
+}
 function buildYearCompare(sc){
   const s1 = sc[0].s;
   const {N,N1,N2} = getYears();
@@ -4254,6 +4306,7 @@ function buildYearCompare(sc){
     ${hasSub ? row('<b>전체 매출 (메인+서브)</b>','tSales',money) + row('<b>전체 사업소득금액 (메인+서브)</b>','tIncome',money) + row('<b>전체 마진율 (전체 사업소득÷전체 매출)</b>','tMargin',pct) : ''}
     ${row('실부담 세금(국세+지방소득세+농특세)','tax',money)}
   </table>
+  ${siteYearTable(s1)}
   <p style="font-size:11px;color:var(--sub);margin:4px 0 0;">※ ${N}년은 ①안(연간 추정 그대로) 기준이며 매출·사업소득금액은 메인 사업장만 비교합니다(추가 사업장·임대·근로 등 제외).${hasSub ? ' 「전체(메인+서브)」 행은 사업장 합계이며, 과거 연도는 STEP 1 과거 신고 결과의 「전체 매출·전체 사업소득금액」(신고서 PDF를 올리면 자동 입력) 기준입니다(비어 있으면 -).' : ''} 세금은 사업장별 구분이 불가해 종합소득세 전체 기준이며, 과거 연도는 입력한 국세(결정세액)에 지방소득세 10%와 농어촌특별세를 더한 금액입니다. 과거 연도 매출을 입력하지 않으면 메인 사업장 손익계산서 매출로 표시됩니다. 마진율 증감은 %p입니다.</p>`;
 }
 
