@@ -767,11 +767,15 @@ input.money-input.pdf-filled{background:#E3F0FB !important;border-color:#8DB8DE 
         <select id="bizSize"><option selected>소기업</option><option>중기업</option></select>
         <select id="smeLimit" style="margin-top:4px;" title="소기업 판정 매출 기준(조특령 §6⑤ — 중소기업기본법 시행령 별표 3 준용)">
           <option value="0" selected>소기업 판정: 직접 선택</option>
-          <option value="12000000000">자동 · 120억 (제조·전기가스 등)</option>
-          <option value="8000000000">자동 · 80억 (농림어업·광업·건설 등)</option>
-          <option value="5000000000">자동 · 50억 (도소매·출판·정보통신 등)</option>
-          <option value="3000000000">자동 · 30억 (전문과학기술·사업지원·예술여가 등)</option>
-          <option value="1000000000">자동 · 10억 (숙박음식·보건사회복지·교육·개인서비스 등)</option>
+          <option value="14000000000">자동 · 140억 (석유정제품·1차금속 제조)</option>
+          <option value="12000000000">자동 · 120억 (식료품·의약품·전자·자동차 등 제조, 전기·가스·수도)</option>
+          <option value="10000000000">자동 · 100억 (운수·창고, 금융·보험)</option>
+          <option value="8000000000">자동 · 80억 (농림어업·광업·섬유·인쇄 등 제조·건설)</option>
+          <option value="6000000000">자동 · 60억 (도매 및 소매업)</option>
+          <option value="5000000000">자동 · 50억 (정보통신업)</option>
+          <option value="4000000000">자동 · 40억 (하수·폐기물처리·원료재생)</option>
+          <option value="3000000000">자동 · 30억 (부동산·전문과학기술·사업지원·예술여가·산업용기계수리)</option>
+          <option value="1500000000">자동 · 15억 (숙박음식·교육·보건/사회복지·수리/개인서비스)</option>
         </select><div id="smeSalesHint" style="font-size:11px;color:var(--sub);margin-top:3px;line-height:1.4;"></div>
       </div>
     </div>
@@ -4052,12 +4056,15 @@ function renderSmeCard(sc){
     return;
   }
   ul.innerHTML = `
-    <li><b>소기업 판정 기준(매출액)</b> — 조특법 시행령 §6⑤(중소기업기본법 시행령 별표 3 준용)
+    <li><b>소기업 판정 기준(매출액)</b> — 조특법 시행령 §6⑤(중소기업기본법 시행령 별표 3 준용, 해당 과세연도 매출액)
       <table class="sme-tbl">
         <tr><th>업종</th><th>소기업 매출액</th><th>업종</th><th>소기업 매출액</th></tr>
-        <tr><td>제조업 · 전기·가스·수도업</td><td>120억원 이하</td><td>농업 · 광업 · 건설업</td><td>80억원 이하</td></tr>
-        <tr><td>도매·소매업 · 출판업</td><td>50억원 이하</td><td>전문·과학·기술서비스업</td><td>30억원 이하</td></tr>
-        <tr><td>숙박·음식점업 등</td><td>10억원 이하</td><td colspan="2" style="color:var(--sub);">그 밖의 업종은 별표 3의 해당 업종 기준 적용</td></tr>
+        <tr><td>석유정제품·1차금속 제조</td><td>140억원 이하</td><td>식료품·의약품·전자·자동차 등 제조, 전기·가스·수도업</td><td>120억원 이하</td></tr>
+        <tr><td>운수·창고업, 금융·보험업</td><td>100억원 이하</td><td>농림어업·광업·섬유·인쇄 등 제조, 건설업</td><td>80억원 이하</td></tr>
+        <tr><td>도매 및 소매업</td><td>60억원 이하</td><td>정보통신업</td><td>50억원 이하</td></tr>
+        <tr><td>하수·폐기물처리·원료재생업</td><td>40억원 이하</td><td>부동산·전문과학기술·사업지원·예술여가 서비스업</td><td>30억원 이하</td></tr>
+        <tr><td>숙박·음식점업, 교육서비스업</td><td>15억원 이하</td><td>보건업·사회복지서비스업, 수리·개인서비스업</td><td>15억원 이하</td></tr>
+        <tr><td colspan="4" style="color:var(--sub);">중소기업기본법 시행령 별표 3(2025.8.26. 개정, 2025.9.1. 시행) · 사업장 매출 합산, 둘 이상 업종이면 주된 업종 기준</td></tr>
       </table></li>
     ${state.extraBiz.length ? (()=>{ const t = smeSalesTotal(sc); return `<li><b>소기업 판정 매출(사업장 합산)</b> — ${t.list.map(x=> `${esc(x.name)} ${won(x.sales)}`).join(' + ')} = <b>${won(t.total)}원</b>. 소기업·중기업은 사업자 단위로 판정하므로 사업장이 여러 곳이면 매출을 합쳐 위 업종별 기준과 비교합니다(둘 이상 업종이면 주된 업종 기준). 합산 매출이 기준을 넘으면 모든 사업장이 중기업 감면율로 바뀝니다.</li>`; })() : ''}
     ${state.extraBiz.length ? (()=>{
