@@ -3200,8 +3200,10 @@ function fillPastFromPdf(k){
   const set = (id, v)=>{ const el = document.getElementById(id); if (!el || v==null || isNaN(v)) return; if (!overwrite && cur(id)) return; el.value = fmtMoney(v); filled.push(id); };
   // STEP 1 과거 신고 결과
   if (r.sales) set('pastSales'+k, r.sales);
-  const biz = r.biz!=null ? r.biz : r.income;
+  const othNow = cur('pastOther'+k);
+  const biz = r.biz!=null ? r.biz : (r.income!=null ? r.income - othNow : null);   // 사업소득금액 미인식: 종합소득금액 − 이미 입력한 타소득금액
   set('pastIncome'+k, biz);
+  if (r.biz==null && r.income!=null && othNow && !overwrite){ const el = document.getElementById('pastIncome'+k); if (el){ el.value = fmtMoney(biz); filled.push('pastIncome'+k); } }
   if (r.income!=null && r.biz!=null) set('pastOther'+k, Math.max(r.income - r.biz, 0));
   set('pastTax'+k, r.decided); set('pastRural'+k, r.ruralDecided || 0); set('ruralIn'+sfx, r.ruralDecided || 0);
   // 소득공제: 항목별 입력 합계가 PDF 합계와 같으면 유지, 아니면(덮어쓰기일 때) 합계를 '소득공제(인적공제 등)'에
@@ -3732,9 +3734,20 @@ function buildPLCompare(sc){
   { // 과거 연도 종합소득금액 = STEP 1 과거 신고 결과(사업소득금액 + 타소득금액)
     const pv = id=>{ const el = document.getElementById(id); return (el && el.value!=='') ? unfmtMoney(el.value) : null; };
     const {N} = getYears();
-    const pastInc = y=> { const k = y===N-1 ? '1' : (y===N-2 ? '2' : null); if (!k) return null; const b = pv('pastIncome'+k), o = pv('pastOther'+k); return (b==null && o==null) ? null : (b||0) + (o||0); };
-    push('strong', '종합소득금액', cols.map(c=> c.type==='est' ? c.sc.s.incomeTotal : (c.type==='past' ? pastInc(c.year) : null)), '과거 연도는 신고서 기준(사업 + 타소득) · 아래 %는 매출 대비');
-    push('item', '월 종합소득금액', cols.map(c=> c.type==='est' ? c.sc.s.incomeTotal/12 : (c.type==='past' && pastInc(c.year)!=null ? pastInc(c.year)/12 : null)), '종합소득금액 ÷ 12'); }
+    const retInc = y=> { const k = y===N-1 ? '1' : (y===N-2 ? '2' : null); if (!k) return null; const b = pv('pastIncome'+k), o = pv('pastOther'+k); return (b==null && o==null) ? null : (b||0) + (o||0); };
+    // 과거 연도: 손익계산서가 있으면 당기순이익 + 세무조정 + 타소득합산(위 행들과 맞물리게), 없으면 신고서 사업소득금액 + 타소득금액
+    const P0 = { [N-1]: prevYearCol(), [N-2]: prevYearCol2() };
+    const pastInc = (y, ci)=> { const pt = pretaxVals[ci]; const o = P0[y];
+      if (pt==null) return retInc(y);
+      const adj = o ? (o.adjIn||0) - (o.adjOut||0) - (o.nol||0) : 0, oth = o ? (o.other||0) : 0;
+      return pt + adj + oth; };
+    const diffs = [];
+    const incVals = cols.map((c,ci)=>{ if (c.type==='est') return c.sc.s.incomeTotal; if (c.type!=='past') return null;
+      const v = pastInc(c.year, ci), rv = retInc(c.year);
+      if (v!=null && rv!=null && Math.abs(v - rv) >= 1) diffs.push(`${c.year}년 신고서 ${won(rv)}과 ${won(v - rv)} 차이`);
+      return v; });
+    push('strong', '종합소득금액', incVals, '과거 연도 = 당기순이익 + 세무조정 + 타소득합산' + (diffs.length ? ' · ⚠ ' + diffs.join(', ') : ' (신고서와 일치)') + ' · 아래 %는 매출 대비');
+    push('item', '월 종합소득금액', incVals.map(v=> v==null ? null : v/12), '종합소득금액 ÷ 12'); }
   { // 과거 연도: STEP 1 신고 결과 + STEP 4 전년·재작년 칸
     const {N} = getYears(); const P = { [N-1]: prevYearCol(), [N-2]: prevYearCol2() };
     const pastV = (c, fn)=> { const o = P[c.year]; if (!o) return null; const v = fn(o); return (v==null || isNaN(v)) ? null : v; };
