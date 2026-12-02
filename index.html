@@ -3146,7 +3146,8 @@ function parseTaxReturn(lines){
   const nums = t=> (t.match(/-?[\d,]+/g)||[]).filter(x=> /,/.test(x) || x.replace('-','').length>=4 || x==='0').map(x=> Number(x.replace(/,/g,'')));
   // 행 이름 뒤에 오는 숫자만 읽는다(한 줄에 여러 항목이 있는 경우 대비)
   const tight = l=> l.replace(/([가-힣()ㆍ·])\s+(?=[가-힣()ㆍ·])/g, '$1');
-  const find = (re, not)=>{ for (const l of lines){ const t = tight(l), n = norm(l); if (re.test(n) && !(not && not.test(n))){ const m = t.match(re); const rest = m ? t.slice(m.index + m[0].length) : t; const v = nums(rest); if (v.length) return { line:l, v }; } } return null; };
+  // 같은 이름 줄이 여러 쪽에 있으면(예: 다른 서식의 '산출세액 0') 0이 아닌 값이 있는 줄을 우선
+  const find = (re, not)=>{ let zero = null; for (const l of lines){ const t = tight(l), n = norm(l); if (re.test(n) && !(not && not.test(n))){ const m = t.match(re); const rest = m ? t.slice(m.index + m[0].length) : t; const v = nums(rest); if (v.length){ if (v.some(x=> x!==0)) return { line:l, v }; if (!zero) zero = { line:l, v }; } } } return zero; };
   const all = lines.join(' ');
   const ym = all.match(/(20\d{2})\s*년\s*귀속/) || all.match(/귀속\s*연도\s*(20\d{2})/) || all.match(/(20\d{2})\s*귀속/);
   const g = (re, not)=> find(re, not);
