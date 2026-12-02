@@ -3082,11 +3082,20 @@ function parseTaxReturn(lines){
     mid: g(/중간예납세액/), biz: g(/사업소득금액|사업소득.*소득금액/), sales: g(/총수입금액/)
   };
   const v = (k,i)=> f[k] && f[k].v.length>i ? f[k].v[i] : null;
+  /* 홈택스 '세액의 계산' 표: 왼쪽 종합소득세·오른쪽 농어촌특별세 2단 구성. '결정세액'이 두 줄로 쪼개져 있어
+     가산세 줄 바로 위의 '합계(㉖+㉗)' 줄에서 결정세액(종합소득세, 농특세)을 읽는다 */
+  let dec2 = null, rural2 = null, twoCol = false;
+  if (twoCol = lines.some(l=> /종합소득세.*농어촌특별세/.test(norm(l)))){
+    const lbl = l=> norm(l).replace(/^[^가-힣]*/,'');
+    const pi = lines.findIndex(l=> /^가산세/.test(lbl(l)) && !/지방/.test(norm(l)));
+    for (let i = pi-1; pi>0 && i>=Math.max(0,pi-4); i--){ const n = norm(lines[i]); if (/합계/.test(n)){ const vv = nums(tight(lines[i]).replace(/^.*?합계/,'')); if (vv.length){ dec2 = vv[0]; rural2 = vv.length>1 ? vv[vv.length-1] : null; } break; } }
+    if (rural2==null){ const t = find(/충당후납부|신고기한내납부할세액/); if (t && t.v.length>1) rural2 = t.v[t.v.length-1]; }
+  }
   return {
     year: f.year,
     income: v('income',0), deduction: v('ded',0), taxBase: v('base',0), calcTax: v('calc',0), reduction: v('red',0), credit: v('cr',0),
-    decided: v('dec',0), localDecided: v('dec',1), ruralDecided: v('dec',2),
-    penalty: v('pen',0), penaltyLocal: v('pen',1), prepaid: v('prepaid',0), prepaidLocal: v('prepaid',1), midterm: v('mid',0),
+    decided: dec2!=null ? dec2 : v('dec',0), localDecided: dec2!=null ? null : v('dec',1), ruralDecided: rural2!=null ? rural2 : v('dec',2),
+    penalty: v('pen',0), penaltyLocal: twoCol ? null : v('pen',1), prepaid: v('prepaid',0), prepaidLocal: twoCol ? null : v('prepaid',1), midterm: v('mid',0),
     payable: v('pay',0), biz: v('biz',0), sales: v('sales',0), lines: f
   };
 }
