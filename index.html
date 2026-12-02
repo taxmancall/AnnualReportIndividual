@@ -4423,15 +4423,26 @@ function buildYearCompare(sc){
     return [diff(b,c)+rate(b,c), diff(a,b)+rate(a,b)];
   };
   const row=(label,key,fmt)=>{ const [x,y]=dl(key,fmt); return `<tr><td>${label}</td><td>${fmt(d[N2][key])}</td><td>${fmt(d[N1][key])}</td><td><b>${fmt(d[N][key])}</b></td><td>${x}</td><td>${y}</td></tr>`; };
-  return `<div style="margin:22px 0 8px;font-size:15px;font-weight:800;color:var(--navy);">📅 ${N2}·${N1}·${N}년 3개년 비교 (${N2}·${N1}년 신고 결과 / ${N}년 ①안 추정)</div>
+  // 요약 비교: 과거 2개년 신고 + 당해 ①·②·③안 — 전체 매출 · 종합소득금액 · 소득률 · 세금
+  const sumCols = [{ lab:`${N2}년 신고`, o:d[N2] }, { lab:`${N1}년 신고`, o:d[N1] }].concat(sc.filter((x,i)=> i===0 || x.extra!==0).map(x=>{
+    const tS = x.s.totalRevenue, ci = x.s.incomeTotal, tax = x.s.totalBurden;
+    return { lab:`${N}년 ${x.key}안`, cur:true, o:{ tSales:tS, sales:x.s.sales, ci, tax, ciRate: tS>0 ? ci/tS*100 : null, taxRate: ci>0 ? tax/ci*100 : null } }; }));
+  sumCols.slice(0,2).forEach(c=>{ c.o = Object.assign({}, c.o); if (!(c.o.tSales>0)) c.o.tSales = c.o.sales; });
+  const sRow = (lab, f, fmt, strong)=> `<tr><td>${lab}</td>${sumCols.map(c=> `<td style="${c.cur?'background:#FBF6EA;':''}${strong?'font-weight:700;':''}">${fmt(f(c.o))}</td>`).join('')}</tr>`;
+  const summary = `<table class="rep-table yearcmp ycsum" style="margin-bottom:14px;">
+    <tr><th>구분</th>${sumCols.map(c=> `<th${c.cur?' style="background:#7A5A12;"':''}>${c.lab}</th>`).join('')}</tr>
+    ${sRow(`전체 매출${hasSub?' (메인+서브)':''}`, o=> o.tSales!=null ? o.tSales : null, money)}
+    ${sRow('종합소득금액', o=> o.ci, money, true)}
+    ${sRow(`소득률 <small style="color:var(--sub);">(종합소득금액÷매출)</small>`, o=> o.ciRate, pct, true)}
+    ${sRow('실부담 세금 <small style="color:var(--sub);">(국세+지방소득세+농특세)</small>', o=> o.tax, money, true)}
+    ${sRow('세부담률 <small style="color:var(--sub);">(세금÷종합소득금액)</small>', o=> o.taxRate, pct)}
+  </table>`;
+  return `<div style="margin:22px 0 8px;font-size:15px;font-weight:800;color:var(--navy);">📅 ${N2}·${N1}·${N}년 3개년 비교 (${N2}·${N1}년 신고 결과 / ${N}년 ①·②·③안 추정)</div>
+  ${summary}
   ${graph}
+  <div style="margin:14px 0 4px;font-size:13px;font-weight:800;color:var(--navy);">사업장 매출 · 사업소득금액 (${N}년 ①안)</div>
   <table class="rep-table yearcmp">
     <tr><th>구분</th><th>${N2}년 신고</th><th>${N1}년 신고</th><th>${N}년 추정(①안)</th><th>${N1}년 vs ${N2}년</th><th>${N}년 vs ${N1}년</th></tr>
-    ${row('<b>종합소득금액</b>','ci',money)}
-    ${row(`<b>소득률</b> <small style="font-weight:400;color:var(--sub);">(종합소득금액÷${hasSub?'전체 ':''}매출)</small>`,'ciRate',pct)}
-    ${row('<b>실부담 세금</b> <small style="font-weight:400;color:var(--sub);">(국세+지방소득세+농특세)</small>','tax',money)}
-    ${row('세부담률 <small style="color:var(--sub);">(세금÷종합소득금액)</small>','taxRate',pct)}
-    <tr><td colspan="6" style="background:#EEF1F5;font-size:12px;font-weight:700;color:var(--navy);padding:5px 10px;">사업장 매출 · 사업소득금액</td></tr>
     ${row('메인 사업장 매출','sales',money)}
     ${row('메인 사업소득금액','income',money)}
     ${row('마진율(메인 사업소득금액÷매출)','margin',pct)}
@@ -5038,14 +5049,14 @@ function renderReport(sc){
         <div class="kpi-sub">추가경비 ${won(best.extra)}원 반영 시</div>
       </div>
     </div>
-    ${buildYearCompare(sc)}
     <div class="rep-narrative">
       <b>${N}년 사업실적은</b> 메인 사업장 매출 <span class="hl-blue">${won(t.sales[2])}원</span>(전년대비 <span class="${salesYoY>=0?'hl-up':'hl-down'}">${salesWord} ${Math.abs(salesYoY).toFixed(1)}%</span>),
       전체 사업소득금액 <span class="hl-teal">${won(s1.bizIncomeTotal)}원</span>(사업장 ${1+state.extraBiz.length}곳 합계)으로 추정됩니다.<br>
       종합소득금액은 <span class="hl-teal">${won(s1.incomeTotal)}원</span>(월 평균 ${won(s1.incomeTotal/12)}원), 과세표준은 <span class="hl-teal">${won(s1.taxBase)}원</span>이며,
       현재 시점 기준 예상 총부담세액은 <span class="hl-coral">${won(s1.totalBurden)}원</span>입니다.
       남은 기간 경비 집행 계획에 따라 최대 <span class="hl-purple">${won(savingAmt)}원</span>까지 절세가 가능할 것으로 예상됩니다.
-    </div>`;
+    </div>
+    ${buildYearCompare(sc)}`;
 
   setTableWithCaption('trendTable', buildPLCompare(sc), 4);
   renderLoanSection(sc);
