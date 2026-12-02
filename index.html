@@ -3007,23 +3007,36 @@ function renderPastPdf(){
 function fillPastFromPdf(k){
   const r = (state.pastPdf||{})[k]; if (!r) return;
   const sfx = k===1 ? '_py' : '_py2';
-  const set = (id, v)=>{ const el = document.getElementById(id); if (el && v!=null && !isNaN(v)) el.value = fmtMoney(v); };
-  const z = id=>{ const el = document.getElementById(id); if (el) el.value = '0'; };
+  const cur = id=>{ const el = document.getElementById(id); return el ? unfmtMoney(el.value) : 0; };
+  const dedIds = ['comboDeduction','pensionContrib','yellowUmbrella','otherDeduction'].map(id=> id+sfx);
+  const crIds = CREDIT_FIELDS.map(([id])=> id+sfx).concat(['empCredit','empCreditCarry','crSocial'].map(id=> id+sfx));
+  const watch = ['pastSales'+k,'pastIncome'+k,'pastTax'+k,'taxBaseIn'+sfx,'calcTaxIn'+sfx,'localIn'+sfx,'penalty'+sfx,'midterm'+sfx,'withhold'+sfx].concat(dedIds, crIds);
+  const hasExisting = watch.some(id=> cur(id));
+  // 이미 입력한 값이 있으면: 확인 = PDF 값으로 덮어쓰기, 취소 = 비어 있는 칸만 채우기
+  const overwrite = !hasExisting || confirm('이미 입력된 값이 있습니다.\n\n[확인] PDF 값으로 덮어쓰기\n[취소] 비어 있는(0인) 칸만 채우기\n\n※ 소득공제·세액공제는 항목별로 입력한 합계가 PDF 합계와 같으면 항목별 입력을 그대로 둡니다.');
+  const set = (id, v)=>{ const el = document.getElementById(id); if (!el || v==null || isNaN(v)) return; if (!overwrite && cur(id)) return; el.value = fmtMoney(v); };
   // STEP 1 과거 신고 결과
   if (r.sales) set('pastSales'+k, r.sales);
   const biz = r.biz!=null ? r.biz : r.income;
   set('pastIncome'+k, biz);
   if (r.income!=null && r.biz!=null) set('pastOther'+k, Math.max(r.income - r.biz, 0));
   set('pastTax'+k, r.decided); set('pastRural'+k, r.ruralDecided || 0);
-  // STEP 4 과거 칸: 소득공제는 합계를 '소득공제(인적공제 등)'에, 세액감면+세액공제는 '기타 세액공제'에 모아 넣는다(합계 일치)
-  set('comboDeduction'+sfx, r.deduction); ['pensionContrib','yellowUmbrella','otherDeduction'].forEach(id=> z(id+sfx));
-  CREDIT_FIELDS.forEach(([id])=> z(id+sfx)); ['empCredit','empCreditCarry','crSocial'].forEach(id=> z(id+sfx));
-  set('otherCredit'+sfx, (r.reduction||0) + (r.credit||0));
+  // 소득공제: 항목별 입력 합계가 PDF 합계와 같으면 유지, 아니면(덮어쓰기일 때) 합계를 '소득공제(인적공제 등)'에
+  const dedSum = dedIds.reduce((a,id)=> a + cur(id), 0);
+  const pvo = k===1 ? prevYearCol() : prevYearCol2();   // 노란우산 한도 적용 후 합계도 비교
+  const dedKeep = r.deduction!=null && (Math.abs(dedSum - r.deduction) < 1 || (pvo && Math.abs((pvo.dedTotal||0) - r.deduction) < 1));
+  if (!dedKeep && r.deduction!=null && (overwrite || !dedSum)){ dedIds.forEach((id,i)=>{ const el=document.getElementById(id); if (el) el.value = i===0 ? fmtMoney(r.deduction) : '0'; }); }
+  // 세액감면+세액공제: 같은 방식으로 '기타 세액공제'에
+  const crPdf = (r.reduction||0) + (r.credit||0);
+  const crSum = crIds.reduce((a,id)=> a + cur(id), 0);
+  const crKeep = Math.abs(crSum - crPdf) < 1;
+  if (!crKeep && (overwrite || !crSum)){ crIds.forEach(id=>{ const el=document.getElementById(id); if (el) el.value = '0'; }); const el = document.getElementById('otherCredit'+sfx); if (el) el.value = fmtMoney(crPdf); }
   set('taxBaseIn'+sfx, r.taxBase); set('calcTaxIn'+sfx, r.calcTax); set('localIn'+sfx, r.localDecided);
   set('penalty'+sfx, r.penalty||0); set('penaltyLocal'+sfx, r.penaltyLocal||0);
   const mid = r.midterm||0; set('midterm'+sfx, mid); set('withhold'+sfx, Math.max((r.prepaid||0) - mid, 0)); set('withholdLocal'+sfx, r.prepaidLocal||0);
   renderAll();
-  alert(`${k===1?getYears().N1:getYears().N1-1}년 신고서 값을 채웠습니다. 소득공제는 합계로, 세액감면·공제는 '기타 세액공제'에 합쳐 넣었습니다 — 항목별로 나누려면 직접 고치세요.`);
+  const y = k===1 ? getYears().N1 : getYears().N1-1;
+  alert(`${y}년 신고서 값을 ${overwrite?'덮어썼습니다':'빈 칸에만 채웠습니다'}.` + (dedKeep ? '\n· 소득공제: 항목별 입력 합계가 PDF와 같아 그대로 두었습니다.' : (overwrite||!dedSum ? '\n· 소득공제: PDF 합계를 「소득공제(인적공제 등)」에 넣었습니다 — 항목별로 나누려면 직접 고치세요.' : '')) + (crKeep ? '\n· 세액공제: 항목별 입력 합계가 PDF와 같아 그대로 두었습니다.' : (overwrite||!crSum ? '\n· 세액감면·공제: 합계를 「기타 세액공제」에 넣었습니다.' : '')));
 }
 
 function handleEmpFile(file){
