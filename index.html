@@ -3176,23 +3176,30 @@ function parseTaxReturn(lines){
       if (!vv.length) return;
       if (b1==null && /^사업소득(\(부동산임대업외\)|\(부동산임대업을?제외\)|$|[^명금계]?)/.test(t) && !/부동산임대업의|명세|금액계산|총수입|필요경비|세액|원천|지급/.test(t)) b1 = vv[0];
       if (b2==null && /^부동산임대업(에서발생한|의)?사업소득/.test(t)) b2 = vv[0]; });
-    if (b1!=null || b2!=null) bizAlt = (b1||0) + (b2||0);
-    if (bizAlt==null){
-      for (let i=0; i<lines.length; i++){ const t = lbl(lines[i]); if (!/^소득금액/.test(t)) continue;
-        if (!lines.slice(Math.max(0,i-8), i).some(x=> /필요경비/.test(norm(x)))) continue;
-        const vv = nums(tight(lines[i]).replace(/^.*?소득금액/,'')); if (!vv.length) continue;
-        const head = vv.slice(0,-1), last = vv[vv.length-1];
-        if (vv.length>=2 && Math.abs(head.reduce((a,x)=> a+x,0) - last) < 1){ bizAlt = last; bizSites = head; }
-        else { bizAlt = vv.reduce((a,x)=> a+x,0); bizSites = vv.length>1 ? vv : null; }
-        break; }
-    }
+    /* 후보: ⓐ 사업소득명세서 소득금액 행(사업장 합 = 끝 칸 합계로 검증됨) ⓑ '사업소득금액' 줄 ⓒ 소득구분 행 ⓓ 명세서 소득금액 행(검증 안 됨)
+       종합소득금액 대비 너무 작거나(1% 미만) 큰 값은 잘못 읽은 것으로 보고 건너뜀 */
+    const inc0 = v('income',0);
+    const ok = x=> x!=null && !isNaN(x) && (inc0==null || (x <= inc0 + 1 && Math.abs(x) >= inc0*0.01));
+    let sheetOk = null, sheetLoose = null;
+    for (let i=0; i<lines.length; i++){ const t = lbl(lines[i]); if (!/^소득금액/.test(t)) continue;
+      if (!lines.slice(Math.max(0,i-8), i).some(x=> /필요경비/.test(norm(x)))) continue;
+      const vv = nums(tight(lines[i]).replace(/^.*?소득금액/,'')); if (!vv.length) continue;
+      const head = vv.slice(0,-1), last = vv[vv.length-1];
+      if (!sheetOk && vv.length>=2 && Math.abs(head.reduce((a,x)=> a+x,0) - last) < 1 && ok(last)) sheetOk = { v:last, sites:head };
+      else if (!sheetLoose){ const sm = vv.reduce((a,x)=> a+x,0); if (ok(sm)) sheetLoose = { v:sm, sites: vv.length>1 ? vv : null }; } }
+    const rowsV = (b1!=null || b2!=null) ? (b1||0) + (b2||0) : null;
+    const fV = v('biz',0);
+    if (sheetOk){ bizAlt = sheetOk.v; bizSites = sheetOk.sites; }
+    else if (ok(fV)) bizAlt = fV;
+    else if (ok(rowsV)) bizAlt = rowsV;
+    else if (sheetLoose){ bizAlt = sheetLoose.v; bizSites = sheetLoose.sites; }
   }
   return {
     year: f.year,
     income: v('income',0), deduction: v('ded',0), taxBase: v('base',0), calcTax: v('calc',0), reduction: v('red',0), credit: v('cr',0),
     decided: dec2!=null ? dec2 : v('dec',0), localDecided: dec2!=null ? null : v('dec',1), ruralDecided: rural2!=null ? rural2 : v('dec',2),
     penalty: v('pen',0), penaltyLocal: twoCol ? null : v('pen',1), prepaid: v('prepaid',0), prepaidLocal: twoCol ? null : v('prepaid',1), midterm: v('mid',0),
-    payable: v('pay',0), salesMain: v('sales',0), sales: (()=>{ const vv = f.sales ? f.sales.v : []; if (vv.length>=2){ const last = vv[vv.length-1], hs = vv.slice(0,-1).reduce((a,x)=> a+x,0); if (Math.abs(hs-last)<1) return last; } return vv.length ? vv[0] : null; })(), biz: v('biz',0)!=null ? v('biz',0) : bizAlt, bizSites, lines: f
+    payable: v('pay',0), salesMain: v('sales',0), sales: (()=>{ const vv = f.sales ? f.sales.v : []; if (vv.length>=2){ const last = vv[vv.length-1], hs = vv.slice(0,-1).reduce((a,x)=> a+x,0); if (Math.abs(hs-last)<1) return last; } return vv.length ? vv[0] : null; })(), biz: bizAlt, bizSites, lines: f
   };
 }
 async function handleTaxPdf(file, k){
