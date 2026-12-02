@@ -3252,7 +3252,24 @@ function parseTaxReturn(lines){
     else if (ok(rowsV)) bizAlt = rowsV;
     else if (sheetLoose){ bizAlt = sheetLoose.v; bizSites = sheetLoose.sites; }
   }
+  /* 대표자 성명 · 상호: 기본사항 '성명' 줄, 사업소득명세서 '상호' 줄(사업장 순서). 상호는 매출이 가장 큰 사업장 것 */
+  const lbl2 = l=> norm(l).replace(/^[^가-힣]*/,'');
+  let owner = null, names = null;
+  { const nl = lines.find(l=> /^성명/.test(lbl2(l)));
+    if (nl){ const m = tight(nl).replace(/^.*?성\s*명/,'').trim().match(/[가-힣]{2,5}/); if (m && !/주민|생년|등록/.test(m[0])) owner = m[0]; }
+    const hl = lines.find(l=> /^상호(\(법인명\))?/.test(lbl2(l)) && !/사업자등록번호/.test(norm(l).slice(0,6)));
+    if (hl){ const rest = hl.replace(/^[^가-힣]*상\s*호(\s*\(\s*법\s*인\s*명\s*\))?/,'').trim(); const toks = rest.split(/\s{2,}|\s(?=[^\s]+$)/).map(x=> x.trim()).filter(Boolean);
+      const toks1 = rest.split(/\s+/).filter(Boolean);
+      names = (sites && toks1.length === sites.length) ? toks1 : (toks.length ? toks : null); }
+  }
+  let bizNameTop = null;
+  if (names && sites && names.length === sites.length) sites.forEach((x,i)=> x.name = names[i]);
+  // 메인 = 매출이 가장 큰 사업장(맨 앞으로), 나머지는 신고서 순서대로 서브
+  if (sites && sites.length > 1){ let bi = 0; sites.forEach((x,i)=>{ if ((x.sales||0) > (sites[bi].sales||0)) bi = i; });
+    if (bi > 0){ const m = sites.splice(bi, 1)[0]; sites.unshift(m); bizSites = sites.map(x=> x.inc); } }
+  bizNameTop = sites ? (sites[0].name || null) : (names ? names[0] : null);
   return {
+    owner, bizName: bizNameTop,
     year: f.year,
     income: v('income',0), deduction: v('ded',0), taxBase: v('base',0), calcTax: v('calc',0), reduction: v('red',0), credit: v('cr',0),
     decided: dec2!=null ? dec2 : v('dec',0), localDecided: dec2!=null ? null : v('dec',1), ruralDecided: rural2!=null ? rural2 : v('dec',2),
@@ -3278,7 +3295,7 @@ async function handleTaxPdf(file, k){
     renderPastPdf(); renderUploadStatus();
   } catch(e){ alert('신고서 PDF를 읽지 못했습니다: ' + e.message); }
 }
-const PAST_PDF_ROWS = [['#','사업소득 (사업소득명세서)'],['salesMain','메인(주사업장) 매출'],['sales','전체 매출 (총수입금액 합계)'],['bizMain','메인(주사업장) 사업소득금액'],['biz','전체 사업소득금액 (합계)'],['@sites',''],
+const PAST_PDF_ROWS = [['#','기본 사항'],['$owner','대표자 성명'],['$bizName','상호 (매출이 가장 큰 사업장)'],['#','사업소득 (사업소득명세서)'],['salesMain','메인(주사업장) 매출'],['sales','전체 매출 (총수입금액 합계)'],['bizMain','메인(주사업장) 사업소득금액'],['biz','전체 사업소득금액 (합계)'],['@sites',''],
   ['#','종합소득 · 공제'],['income','종합소득금액'],['deduction','소득공제 합계'],['taxBase','과세표준'],
   ['#','세액 (종합소득세)'],['calcTax','산출세액'],['reduction','세액감면'],['credit','세액공제'],['decided','결정세액'],['penalty','가산세'],['ruralDecided','농어촌특별세'],
   ['#','기납부 · 납부'],['midterm','중간예납세액'],['prepaid','기납부세액 합계'],['payable','납부(환급)할 총세액'],
@@ -3301,7 +3318,7 @@ function pdfSiteRows(P, ks){
   let h = '';
   for (let i=0; i<n; i++){
     h += `<tr><td style="padding-left:18px;color:var(--sub);font-size:12px;">↳ 사업장 ${i+1}${i===0?' (주사업장=메인)':''}</td>${ks.map(k=>{ const x = (P[k].sites||[])[i];
-      return `<td style="font-size:11.5px;color:var(--sub);text-align:right;line-height:1.5;">${x ? `업종 ${x.code||'-'}<br>매출 ${x.sales!=null?won(x.sales):'-'} · 경비 ${x.exp!=null?won(x.exp):'-'}<br><b style="color:var(--ink);">소득 ${won(x.inc)}</b>` : '-'}</td>`; }).join('')}</tr>`;
+      return `<td style="font-size:11.5px;color:var(--sub);text-align:right;line-height:1.5;">${x ? `${x.name?esc(x.name)+' · ':''}업종 ${x.code||'-'}<br>매출 ${x.sales!=null?won(x.sales):'-'} · 경비 ${x.exp!=null?won(x.exp):'-'}<br><b style="color:var(--ink);">소득 ${won(x.inc)}</b>` : '-'}</td>`; }).join('')}</tr>`;
   }
   return h;
 }
@@ -3313,7 +3330,9 @@ function renderPastPdf(){
   const html = `<div class="pdf-res"><b>인식한 값</b> <span style="color:var(--sub);">— 칸을 고친 뒤 [채우기]를 누르면 STEP 1 사업장 표(사업장별 과거 매출·소득)와 STEP 2 ② 과거 2개년 신고 결과 입력 표에 들어갑니다. 비어 있는 항목은 인식하지 못한 것이니 직접 입력하세요.</span>
     <table><tr><th>항목</th>${ks.map(k=> `<th>${k===1?N1:N1-1}년<br><small style="font-weight:400;color:var(--sub);">${esc(P[k].file||'')}${P[k].year?' · '+P[k].year+'년 귀속':''}</small></th>`).join('')}</tr>
     ${PAST_PDF_ROWS.map(([key,lab])=> key==='#' ? `<tr><td colspan="${ks.length+1}" style="background:#EEF3F8;font-weight:700;color:var(--navy);padding:5px 8px;">${lab}</td></tr>`
-      : key==='@sites' ? pdfSiteRows(P, ks) : `<tr><td>${lab}</td>${ks.map(k=> `<td><input type="text" inputmode="decimal" class="money-input" style="width:130px;text-align:right;" value="${P[k][key]!=null?fmtMoney(P[k][key]):''}" onchange="state.pastPdf[${k}]['${key}']=this.value===''?null:unfmtMoney(this.value)"></td>`).join('')}</tr>`).join('')}
+      : key==='@sites' ? pdfSiteRows(P, ks)
+      : key[0]==='$' ? `<tr><td>${lab}</td>${ks.map(k=> `<td><input type="text" style="width:130px;text-align:right;" value="${escAttr(P[k][key.slice(1)]||'')}" onchange="state.pastPdf[${k}]['${key.slice(1)}']=this.value.trim()||null"></td>`).join('')}</tr>`
+      : `<tr><td>${lab}</td>${ks.map(k=> `<td><input type="text" inputmode="decimal" class="money-input" style="width:130px;text-align:right;" value="${P[k][key]!=null?fmtMoney(P[k][key]):''}" onchange="state.pastPdf[${k}]['${key}']=this.value===''?null:unfmtMoney(this.value)"></td>`).join('')}</tr>`).join('')}
     <tr><td></td>${ks.map(k=> `<td><button type="button" class="small-btn" onclick="fillPastFromPdf(${k})">${k===1?N1:N1-1}년 칸에 채우기</button></td>`).join('')}</tr></table>
     ${ks.map(k=>{ const L = (window.__taxPdfLinesBy||{})[k]||[]; const hit = L.filter(l=> /산출|농어촌|농특|결정|과세표준|가산세|기납부|감면|공제|지방소득|사업소득|소득금액|총수입|필요경비/.test(l.replace(/\s/g,''))); return hit.length ? `<details style="margin-top:6px;"><summary style="cursor:pointer;color:var(--sub);">${k===1?N1:N1-1}년 PDF에서 읽은 원문 줄 보기 (인식이 틀리면 이 내용을 캡처해 보내주세요)</summary><pre style="white-space:pre-wrap;font-size:11px;background:#fff;border:1px solid #eee;padding:6px;max-height:260px;overflow:auto;">${hit.map(esc).join('\n')}</pre></details>` : ''; }).join('')}</div>`;
   // 업로드한 곳(STEP 1 또는 STEP 4) 아래에만 표시
@@ -3374,6 +3393,11 @@ function fillPastFromPdf(k){
   const overwrite = !hasExisting || confirm('이미 입력된 값이 있습니다.\n\n[확인] PDF 값으로 덮어쓰기\n[취소] 비어 있는(0인) 칸만 채우기\n\n※ 소득공제·세액공제는 항목별로 입력한 합계가 PDF 합계와 같으면 항목별 입력을 그대로 둡니다.');
   const filled = [];
   const set = (id, v)=>{ const el = document.getElementById(id); if (!el || v==null || isNaN(v)) return; if (!overwrite && cur(id)) return; el.value = fmtMoney(v); filled.push(id); };
+  // 대표자 성명·상호: 비어 있으면(또는 덮어쓰기) 신고서 값으로 — 직원이 고칠 수 있음
+  const setTxt = (id, v)=>{ const el = document.getElementById(id); if (!el || !v) return; if (!overwrite && el.value.trim()) return; el.value = v; el.dispatchEvent(new Event('input',{bubbles:true})); filled.push(id); };
+  if (k===1 || !document.getElementById('ownerName').value.trim()) setTxt('ownerName', r.owner);
+  if (k===1 || !document.getElementById('bizName').value.trim()) setTxt('bizName', r.bizName);
+  if (r.sites) r.sites.slice(1).forEach((x,i)=>{ const b = state.extraBiz[i]; if (b && x.name && (!b.name || overwrite)) b.name = x.name; });
   // STEP 1 과거 신고 결과
   if (r.salesMain || r.sales) set('pastSales'+k, r.salesMain || r.sales);
   if (r.sales) set('pastTSales'+k, r.sales); if (r.biz!=null) set('pastTInc'+k, r.biz);   // 메인 사업장 매출 = 사업소득명세서 첫 칸(주사업장), 전체 합계는 3개년 비교 '전체' 행에
