@@ -684,6 +684,7 @@ table.emp-table td.dim{color:#bbb;}
 .sme-judge.mid{background:#FDECEA;border-color:#C9574B;} .sme-judge.mid .sj-head{color:#9E3B33;}
 .sme-judge.todo{background:#FFF4D6;border-color:#E0A82E;} .sme-judge.todo .sj-head{color:#8A5A00;}
 .sme-judge .sj-sites{color:var(--sub);font-size:11.5px;margin-top:2px;}
+.site-tbl tr.site-past td{background:#F7FAFD;border-top:none;padding:3px 6px 6px;} .site-tbl .sp-h{font-size:11px;color:#5A7A99;text-align:right;} .sp-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;} .sp-y{font-weight:700;color:var(--navy);} .sp-l{display:inline-flex;align-items:center;gap:4px;color:var(--sub);font-size:11.5px;} .site-tbl .sp-l input{width:120px!important;} .sp-m{color:#1b7a3a;font-size:11.5px;} .site-tbl tr.site-past-tot td{background:#F6F1E4;font-size:12px;}
 .site-tbl{min-width:1000px;} .site-tbl td,.site-tbl th{padding:5px 6px;vertical-align:middle;font-size:12.5px;} .site-tbl select,.site-tbl input{font-size:12px;padding:4px 6px;width:100%;min-width:90px;box-sizing:border-box;} .site-tbl td.num{text-align:right;white-space:nowrap;} .site-tbl tr.site-main td{background:#FFFDF5;}
 .past-mode{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 8px;font-size:12.5px;} .past-mode label{display:flex;align-items:center;gap:4px;font-weight:600;color:var(--navy);} .past-mode input{width:auto;}
 .up-status{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;} .up-status .chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid #d8cfb8;background:#fff;color:var(--sub);} .up-status .chip.ok{background:#E8F4EC;border-color:#9CC8AA;color:#2E6B4F;font-weight:600;}
@@ -738,6 +739,25 @@ input.money-input.pdf-filled,input.money-input.pdf-match{background:#E3F0FB !imp
         입력해두면 "드라이브에서 선택" 버튼을 누를 때 이 검색어로 미리 필터링된 상태로 열립니다. 비워두면 상호(①단계) 값을 대신 사용합니다.
       </div>
     </div>
+  </div>
+
+  <!-- STEP 0: 과거 신고서 PDF 먼저 불러오기 -->
+  <div class="card" id="pdfFirstCard">
+    <h2><span class="step-no">0</span>과거 종합소득세 신고서 PDF 먼저 불러오기 <span style="font-size:12px;font-weight:400;color:var(--sub);">(홈택스 PDF · 있으면 먼저)</span></h2>
+    <p class="hint">작년·재작년 신고서 PDF를 가장 먼저 올리면 사업장 수(사업소득명세서)·업종코드·사업장별 매출·소득금액, 신고 세액이 아래 STEP 1 사업장 표와 STEP 2 ② 과거 신고 결과에 자동으로 채워집니다. 인식값을 확인한 뒤 [채우기]를 누르세요. PDF가 없으면 이 단계는 건너뛰고 직접 입력합니다.</p>
+    
+    <div class="past-pdf-btns step2-pdf">
+      <div class="upload-box pdf-box" onclick="this.querySelector('input').click()">
+        📄 <span class="yN2">N</span>년 종합소득세 신고서 PDF <small>(선택)</small>
+        <input type="file" accept="application/pdf,.pdf" style="display:none" onclick="event.stopPropagation()" onchange="handleTaxPdf._src=this;handleTaxPdf(this.files[0],2);this.value=''">
+      </div>
+      <div class="upload-box pdf-box" onclick="this.querySelector('input').click()">
+        📄 <span class="yN1">N</span>년 종합소득세 신고서 PDF <small>(선택)</small>
+        <input type="file" accept="application/pdf,.pdf" style="display:none" onclick="event.stopPropagation()" onchange="handleTaxPdf._src=this;handleTaxPdf(this.files[0],1);this.value=''">
+      </div>
+      <div class="step2-pdf-note">인식 결과를 확인한 뒤 [채우기]를 누르면 STEP 1 사업장 표(사업장별 과거 매출·소득, 서브 사업장 자동 추가)와 STEP 2 ② 과거 2개년 신고 결과 입력 표가 채워집니다.</div>
+    </div>
+    <div class="past-pdf-result"></div>
   </div>
 
   <!-- STEP 1: 사업자 정보 -->
@@ -879,20 +899,7 @@ input.money-input.pdf-filled,input.money-input.pdf-match{background:#E3F0FB !imp
     <h2><span class="step-no">2</span>자료 업로드 — 위하고 손익(엑셀) · 과거 신고서(PDF) · 메인 사업장 (<span id="uploadYearHint">N·N-1·N-2</span>년)</h2>
     <p class="hint">위하고(SmartA) &gt; 손익계산서(과목별) 다운로드 파일을 그대로 업로드하세요. 한 파일에 당기/전기 2개년이 들어있으니, 파일 2개면 3개년을 모두 커버할 수 있습니다. 결산연도(N)를 위에서 바꾸면 아래 라벨도 자동으로 바뀝니다. (서브 사업장의 손익은 STEP 3 표에서 직접 입력합니다.) 업로드 후 아래에서 원본 전체 항목을 확인할 수 있고, N년(당기) 반영 시 사무소 엑셀 양식과 같은 <b>실적 → 수정·가감 → 연간 추정</b> 워크시트가 생성됩니다. 기준월수·기준일자는 파일 머리글의 기간에서 자동으로 채워집니다.</p>
     <div id="uploadStatus" class="up-status"></div>
-    <div class="up-sub">① 과거 종합소득세 신고서 (홈택스 PDF · 선택)</div>
-    <div class="past-pdf-btns step2-pdf">
-      <div class="upload-box pdf-box" onclick="this.querySelector('input').click()">
-        📄 <span class="yN2">N</span>년 종합소득세 신고서 PDF <small>(선택)</small>
-        <input type="file" accept="application/pdf,.pdf" style="display:none" onclick="event.stopPropagation()" onchange="handleTaxPdf._src=this;handleTaxPdf(this.files[0],2);this.value=''">
-      </div>
-      <div class="upload-box pdf-box" onclick="this.querySelector('input').click()">
-        📄 <span class="yN1">N</span>년 종합소득세 신고서 PDF <small>(선택)</small>
-        <input type="file" accept="application/pdf,.pdf" style="display:none" onclick="event.stopPropagation()" onchange="handleTaxPdf._src=this;handleTaxPdf(this.files[0],1);this.value=''">
-      </div>
-      <div class="step2-pdf-note">과거 2개년 신고서(홈택스 PDF)를 올리고 인식값을 확인한 뒤 [채우기]를 누르면 아래 <b>③ 과거 2개년 신고 결과 입력</b> 표가 채워집니다. PDF가 없으면 ③에 직접 입력하세요.</div>
-    </div>
-    <div class="past-pdf-result"></div>
-    <div class="up-sub">② 위하고 손익계산서 (엑셀)</div>
+    <div class="up-sub">① 위하고 손익계산서 (엑셀)</div>
     <div class="grid cols-2">
       <div>
         <div class="upload-box" onclick="document.getElementById('file1').click()">
@@ -1023,7 +1030,7 @@ input.money-input.pdf-filled,input.money-input.pdf-match{background:#E3F0FB !imp
   <!-- STEP 4: 세무조정 · 소득공제 · 세액공제 · 시나리오 입력 (사무소 엑셀 "세액예상" 시트 순서) -->
   <div class="card">
     <h2><span class="step-no">4</span><span class="yN">N</span>년 세무조정 · 소득공제 · 세액공제 · 시나리오 입력</h2>
-    <p class="hint">사무소 엑셀 양식(세액예상 시트)의 순서대로 <span class="yN">N</span>년 값을 입력합니다. 해당 없는 항목은 0으로 두세요. 과거(<span class="yN2">N-2</span>·<span class="yN1">N-1</span>년) 신고 금액은 <b>STEP 2 ③ 과거 2개년 신고 결과 입력</b>에서 한 번에 입력합니다.</p>
+    <p class="hint">사무소 엑셀 양식(세액예상 시트)의 순서대로 <span class="yN">N</span>년 값을 입력합니다. 해당 없는 항목은 0으로 두세요. 과거(<span class="yN2">N-2</span>·<span class="yN1">N-1</span>년) 신고 금액은 <b>STEP 2 ② 과거 2개년 신고 결과 입력</b>에서 한 번에 입력합니다.</p>
 
     <div class="step-subhead first">가감금액 (세무조정)</div>
     <table class="income-matrix vform">
@@ -1355,8 +1362,8 @@ function buildPastHub(){
   const hub = document.getElementById('pastHub'); if (!hub || hub.dataset.built) return; hub.dataset.built = '1';
   const tpl = document.getElementById('partnerArea'); if (tpl) window.__partnerTplPristine = tpl.cloneNode(true);
   const yh = (c)=> `<span class="${c}">N</span>년 신고`;
-  hub.innerHTML = `<div class="past-hub-title">③ 과거 2개년 신고 결과 입력 — <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 (신고서 기준)</div>
-    <div style="font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:8px;">과거 연도 입력은 모두 여기서 합니다. 위 ①에서 신고서 PDF를 올리고 [채우기]를 누르면 자동으로 채워지고, PDF가 없으면 직접 입력하세요.<br>
+  hub.innerHTML = `<div class="past-hub-title">② 과거 2개년 신고 결과 입력 — <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 (신고서 기준)</div>
+    <div style="font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:8px;">과거 연도 입력은 모두 여기서 합니다. 맨 위 STEP 0에서 신고서 PDF를 올리고 [채우기]를 누르면 자동으로 채워지고, PDF가 없으면 직접 입력하세요.<br>
       칸 색: <span class="legend-chip" style="background:#E3F0FB;border-color:#8DB8DE;"></span>PDF에서 불러온 값(항목별 합계가 PDF와 같은 칸 포함) <span class="legend-chip" style="background:#FFF6D6;border-color:#E4C56A;"></span>직접 입력한 값 <span class="legend-chip" style="background:#F1F2F5;border-color:#D5D8DF;"></span>비어 있음(0)</div>
     <table class="income-matrix vform"><thead><tr><th>항목</th><th class="py">${yh('yN2')}</th><th class="py">${yh('yN1')}</th><th style="text-align:left;">비고</th></tr></thead></table>
     <div id="hubCoopNote" style="display:none;font-size:12px;color:#9E3B33;margin-top:6px;">공동사업: 세무조정·소득공제·세액공제·세액의 과거 칸은 STEP 4 구성원별 블록에서 구성원마다 입력합니다.</div>`;
@@ -1371,9 +1378,9 @@ function buildPastHub(){
   if (single){
     const tb = sec('신고 결과 요약 (보고서 첫 장 비교표용)');
     const mv = id=>{ const el = document.getElementById(id); const c = el ? el.parentNode : null; return td(c ? [...c.childNodes] : []); };
-    [['메인 사업장 매출','pastSales','비우면 메인 손익계산서 매출'],['메인 사업소득금액','pastIncome','신고서 사업소득명세서 주사업장 소득금액'],
-     ['전체 매출 (메인+서브)','pastTSales','사업소득명세서 총수입금액 합계 · 서브 없으면 비움'],['전체 사업소득금액 (메인+서브)','pastTInc','사업소득명세서 소득금액 합계 · 서브 없으면 비움'],
-     ['타소득금액','pastOther','종합소득금액 − 메인 사업소득금액 (서브 사업장·근로·연금·임대·기타·금융)'],['국세 (종합소득세 결정세액)','pastTax','지방소득세 10%는 자동 가산 표시'],
+    // 사업장별 매출·사업소득금액(메인·서브)은 STEP 1 사업장 표의 과거 줄에서 입력
+    addRow(tb, '사업장별 매출 · 사업소득금액', [td([]), td([])], '<b>STEP 1 사업장 정보 표</b>의 사업장마다 「과거 신고」 줄에서 입력 (PDF 채우기 시 자동)');
+    [['타소득금액','pastOther','종합소득금액 − 메인 사업소득금액 (서브 사업장·근로·연금·임대·기타·금융)'],['국세 (종합소득세 결정세액)','pastTax','지방소득세 10%는 자동 가산 표시'],
      ['농어촌특별세','pastRural','감면·공제분 20%']].forEach(([lab,base,memo])=> addRow(tb, lab, [mv(base+'2'), mv(base+'1')], memo));
     const wrap = single.parentNode;   // STEP 1 '과거 2개년 신고 결과' 묶음
     single.removeAttribute('id'); tb.id = 'pastTaxSingle';   // 공동사업이면 이 묶음을 숨김(renderPastTaxCoop)
@@ -1892,6 +1899,11 @@ function addExtraBiz(){
   renderExtraBizList();
   renderAll();
 }
+function addExtraBizSilent(code){
+  extraBizSeq++;
+  state.extraBiz.push({ id:'biz'+extraBizSeq, name:'', industry: code||'', bizType: BIZ_TYPE_OPTIONS[1], bizSize:'소기업', bizRegion:'수도권 외',
+    sales:0, expense:0, income:0, dilCat:(Number((document.getElementById('diligentBizCategory')||{}).value)||750000000) });
+}
 function removeExtraBiz(id){
   state.extraBiz = state.extraBiz.filter(b=>b.id!==id);
   renderExtraBizList();
@@ -1951,16 +1963,46 @@ function renderExtraBizList(){
 }
 /* 경비 조정 시나리오 박스: 서브 사업장별 ②·③안 추가경비 입력 */
 /* STEP 1 사업장 표: 메인(기존 입력칸을 표 안으로 옮겨 씀) + 서브(state.extraBiz) */
-const SITE_MAIN_IDS = ['mainSido','mainSigungu','mainIndustry','bizType','bizRegion','diligentBizCategory'];
+const SITE_MAIN_IDS = ['mainSido','mainSigungu','mainIndustry','bizType','bizRegion','diligentBizCategory','pastSales2','pastIncome2','pastSales1','pastIncome1'];
 let siteMainCells = null;
 function siteTableInit(){
   if (siteMainCells) return;
   siteMainCells = {};
   SITE_MAIN_IDS.forEach(id=>{ const el = document.getElementById(id); if (!el) return; siteMainCells[id] = el;
     const f = el.closest('.field'); el.style.marginTop = '0'; el.style.width = '100%';
-    if (f && id!=='mainSido' && id!=='mainSigungu' && id!=='mainIndustry') f.style.display = 'none'; });
+    if (f && id!=='mainSido' && id!=='mainSigungu' && id!=='mainIndustry') f.style.display = 'none';
+    if (/^past/.test(id)){ el.style.width = '120px'; if (id.startsWith('pastSales')) el.placeholder = '비우면 손익 매출'; } });
   // 메인 소재지 칸(시·도·시군구·업종이 들어 있던 줄)과 그 필드도 숨김
   const reg = document.getElementById('bizRegion'); const rf = reg && reg.closest('.field'); if (rf) rf.style.display = 'none';
+}
+/* 사업장 표 과거 줄: 사업장마다 N-2·N-1년 신고 매출·사업소득금액(신고서 사업소득명세서). 메인은 기존 입력칸(pastSales·pastIncome)을 그대로 씀 */
+function sitePastRow(b){
+  const {N1} = getYears(); const N2 = N1-1;
+  const cell = (f, lab)=> b ? `<label class="sp-l">${lab}<input type="text" inputmode="decimal" class="money-input sp-in${(b.pdfPy||[]).includes(f)?' pdf-filled':''}" value="${b[f]!=null&&b[f]!==''?fmtMoney(b[f]):''}" onfocus="xbFocus(this)" onblur="xbBlur(this)" onchange="updateExtraBiz('${b.id}','${f}',this.value===''?null:unfmtMoney(this.value),true); { const bb = state.extraBiz.find(x=>x.id==='${b.id}'); if (bb) bb.pdfPy = (bb.pdfPy||[]).filter(x=> x!=='${f}'); } this.classList.remove('pdf-filled'); updateSitePast(); renderAll();"></label>`
+    : `<label class="sp-l">${lab}<span data-slot="${f}"></span></label>`;
+  const k = b ? '' : '';
+  return `<tr class="site-past"><td class="sp-h">과거 신고</td><td colspan="10"><div class="sp-wrap">
+    <span class="sp-y">${N2}년</span>${cell(b?'pyS2':'pastSales2','매출')}${cell(b?'pyI2':'pastIncome2','소득')}<span class="sp-m" id="spm2_${b?b.id:'m'}"></span>
+    <span class="sp-y" style="margin-left:14px;">${N1}년</span>${cell(b?'pyS1':'pastSales1','매출')}${cell(b?'pyI1':'pastIncome1','소득')}<span class="sp-m" id="spm1_${b?b.id:'m'}"></span></div></td></tr>`;
+}
+/* 과거 연도 사업장 합계(메인 + 서브) — 서브 과거 값이 하나라도 있으면 합계, 없으면 null */
+function pastSiteTotal(k){
+  const val = id=>{ const el = document.getElementById(id); return (el && el.value!=='') ? unfmtMoney(el.value) : null; };
+  const subS = state.extraBiz.map(b=> b['pyS'+k]).filter(v=> v!=null && v!==''), subI = state.extraBiz.map(b=> b['pyI'+k]).filter(v=> v!=null && v!=='');
+  const mS = val('pastSales'+k), mI = val('pastIncome'+k);
+  if (!subS.length && !subI.length) return null;
+  return { sales: (mS||0) + subS.reduce((a,v)=> a+Number(v),0), inc: (mI||0) + subI.reduce((a,v)=> a+Number(v),0) };
+}
+function updateSitePast(){
+  const {N1} = getYears();
+  const val = id=>{ const el = document.getElementById(id); return (el && el.value!=='') ? unfmtMoney(el.value) : null; };
+  const pct = (i, sl)=> (i!=null && sl>0) ? `마진 ${(i/sl*100).toFixed(1)}%` : '';
+  [1,2].forEach(k=>{ const m = document.getElementById('spm'+k+'_m'); if (m) m.textContent = pct(val('pastIncome'+k), val('pastSales'+k));
+    state.extraBiz.forEach(b=>{ const e = document.getElementById('spm'+k+'_'+b.id); if (e) e.textContent = pct(b['pyI'+k], b['pyS'+k]); }); });
+  const t = document.getElementById('sitePastTot'); if (!t) return;
+  const T = k=> pastSiteTotal(k);
+  const f = (k,y)=>{ const o = T(k); return `<span class="sp-y">${y}년</span> 매출 <b>${o?won(o.sales):'-'}</b> · 소득 <b>${o?won(o.inc):'-'}</b> ${o&&o.sales>0?`<span class="sp-m">마진 ${(o.inc/o.sales*100).toFixed(1)}%</span>`:''}`; };
+  t.innerHTML = state.extraBiz.length ? `<div class="sp-wrap">${f(2,N1-1)}<span style="margin-left:18px;"></span>${f(1,N1)}</div>` : '<span style="color:var(--sub);">서브 사업장이 없으면 메인 = 전체</span>';
 }
 function renderSiteTable(){
   const tbl = document.getElementById('siteTable'); if (!tbl) return;
@@ -1970,15 +2012,17 @@ function renderSiteTable(){
   const sel = (b, field, opts)=> `<select${field==='bizType' ? mc(b,'bizType') : ''} onchange="updateExtraBiz('${b.id}','${field}',this.value)">${opts.map(o=> `<option ${o===b[field]?'selected':''}>${o}</option>`).join('')}</select>`;
   tbl.innerHTML = `<thead><tr><th>구분</th><th>상호</th><th>시·도</th><th>시·군·구</th><th>업종 (명·코드)</th><th>감면 업종구분</th><th>수도권 여부</th><th>성실신고 업종</th><th>매출(연간 추정)</th><th>중특 감면율</th><th></th></tr></thead>
     <tbody><tr class="site-main"><td><b>메인</b></td><td id="siteMainName">${esc(document.getElementById('bizName').value||'-')}</td><td data-slot="mainSido"></td><td data-slot="mainSigungu"></td><td data-slot="mainIndustry"></td><td data-slot="bizType"></td><td data-slot="bizRegion"></td><td data-slot="diligentBizCategory"></td><td class="num" id="siteSales_m"></td><td class="num" id="siteRate_m"></td><td></td></tr>
+    ${sitePastRow(null)}
     ${state.extraBiz.map((b,i)=> `<tr><td>서브${i+1}</td><td><input type="text" value="${escAttr(b.name||'')}" placeholder="상호" onchange="updateExtraBiz('${b.id}','name',this.value); renderExtraBizList();"></td>
       <td><select onchange="updateExtraBiz('${b.id}','sido',this.value,true); if(this.value) updateExtraBiz('${b.id}','bizRegion',regionFromSido(this.value),true); renderExtraBizList(); renderAll();">${sidoOptions(b.sido||'')}</select></td>
       <td><input type="text" value="${escAttr(b.sigungu||'')}" placeholder="시·군·구" onchange="updateExtraBiz('${b.id}','sigungu',this.value)"></td>
       <td><input type="text" value="${escAttr(b.industry||'')}" placeholder="업종(코드)" onchange="updateExtraBiz('${b.id}','industry',this.value)"></td>
       <td>${sel(b,'bizType',BIZ_TYPE_OPTIONS)}</td><td>${sel(b,'bizRegion',['수도권(서울/인천/경기)','수도권 외'])}</td><td>${dilSel(b)}</td>
       <td class="num" id="siteSales_${b.id}"></td><td class="num" id="siteRate_${b.id}"></td>
-      <td><button type="button" class="im-x" onclick="removeExtraBiz('${b.id}')" title="삭제">×</button></td></tr>`).join('')}</tbody>`;
-  tbl.querySelectorAll('td[data-slot]').forEach(td=>{ const el = siteMainCells[td.dataset.slot]; if (el) td.appendChild(el); });
-  updateSiteNums();
+      <td><button type="button" class="im-x" onclick="removeExtraBiz('${b.id}')" title="삭제">×</button></td></tr>${sitePastRow(b)}`).join('')}
+    <tr class="site-past-tot"><td><b>합계</b></td><td colspan="10" id="sitePastTot"></td></tr></tbody>`;
+  tbl.querySelectorAll('[data-slot]').forEach(td=>{ const el = siteMainCells[td.dataset.slot]; if (el) td.appendChild(el); });
+  updateSiteNums(); updateSitePast();
 }
 function updateSiteNums(){
   const set = (id,v)=>{ const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -3266,7 +3310,7 @@ function renderPastPdf(){
   const P = state.pastPdf || {}; const {N1} = getYears();
   const ks = [2,1].filter(k=> P[k]);
   if (!ks.length){ boxes.forEach(b=> b.innerHTML = ''); return; }
-  const html = `<div class="pdf-res"><b>인식한 값</b> <span style="color:var(--sub);">— 칸을 고친 뒤 [채우기]를 누르면 아래 ③ 과거 2개년 신고 결과 입력 표에 들어갑니다. 비어 있는 항목은 인식하지 못한 것이니 직접 입력하세요.</span>
+  const html = `<div class="pdf-res"><b>인식한 값</b> <span style="color:var(--sub);">— 칸을 고친 뒤 [채우기]를 누르면 STEP 1 사업장 표(사업장별 과거 매출·소득)와 STEP 2 ② 과거 2개년 신고 결과 입력 표에 들어갑니다. 비어 있는 항목은 인식하지 못한 것이니 직접 입력하세요.</span>
     <table><tr><th>항목</th>${ks.map(k=> `<th>${k===1?N1:N1-1}년<br><small style="font-weight:400;color:var(--sub);">${esc(P[k].file||'')}${P[k].year?' · '+P[k].year+'년 귀속':''}</small></th>`).join('')}</tr>
     ${PAST_PDF_ROWS.map(([key,lab])=> key==='#' ? `<tr><td colspan="${ks.length+1}" style="background:#EEF3F8;font-weight:700;color:var(--navy);padding:5px 8px;">${lab}</td></tr>`
       : key==='@sites' ? pdfSiteRows(P, ks) : `<tr><td>${lab}</td>${ks.map(k=> `<td><input type="text" inputmode="decimal" class="money-input" style="width:130px;text-align:right;" value="${P[k][key]!=null?fmtMoney(P[k][key]):''}" onchange="state.pastPdf[${k}]['${key}']=this.value===''?null:unfmtMoney(this.value)"></td>`).join('')}</tr>`).join('')}
@@ -3335,6 +3379,18 @@ function fillPastFromPdf(k){
   if (r.sales) set('pastTSales'+k, r.sales); if (r.biz!=null) set('pastTInc'+k, r.biz);   // 메인 사업장 매출 = 사업소득명세서 첫 칸(주사업장), 전체 합계는 3개년 비교 '전체' 행에
   const othNow = cur('pastOther'+k);
   if (r.bizMain!=null && r.biz!=null && r.income!=null){ set('pastIncome'+k, r.bizMain); set('pastOther'+k, r.income - r.bizMain); }
+  // 사업장별(2번 칸부터) → STEP 1 사업장 표의 서브 순서대로. 서브가 모자라면 업종코드를 넣어 서브를 추가
+  if (r.sites && r.sites.length > 1){
+    let added = 0;
+    r.sites.slice(1).forEach((x, i)=>{
+      if (!state.extraBiz[i]){ addExtraBizSilent(x.code); added++; }
+      const b = state.extraBiz[i];
+      if (overwrite || b['pyS'+k]==null || b['pyS'+k]===''){ b['pyS'+k] = x.sales; b['pyI'+k] = x.inc; b.pdfPy = Array.from(new Set((b.pdfPy||[]).concat(['pyS'+k,'pyI'+k]))); }
+      if (!b.industry && x.code) b.industry = x.code;
+    });
+    if (added) setTimeout(()=> alert(`신고서 사업장이 ${r.sites.length}곳이라 STEP 1 사업장 표에 서브 사업장 ${added}곳을 추가했습니다. 상호·소재지·업종구분을 확인해 주세요.`), 50);
+    try { renderExtraBizList(); } catch(e){}
+  }
   else {
   const biz = r.biz!=null ? r.biz : (r.income!=null ? r.income - othNow : null);   // 사업소득금액 미인식: 종합소득금액 − 이미 입력한 타소득금액
   set('pastIncome'+k, biz);
@@ -4214,11 +4270,18 @@ function natToTotal(nat, rural){ return nat===null ? null : nat + Math.floor(nat
 /* 사업장별 3개년: 과거는 신고서 사업소득명세서(사업장 순서), 당해는 메인·서브 입력 — 신고서 1번 칸 = 메인, 2번부터 서브 순서로 맞춤 */
 function siteYearTable(S){
   const {N,N1,N2} = getYears(); const P = state.pastPdf || {};
-  const s2 = (P[2]&&P[2].sites)||[], s1 = (P[1]&&P[1].sites)||[];
+  const val = id=>{ const el = document.getElementById(id); return (el && el.value!=='') ? unfmtMoney(el.value) : null; };
+  const mainSale = y=> (state.years[y] && state.years[y]['Ⅰ. 매출액']) || null;
+  // 과거: STEP 1 사업장 표(메인 = 과거 신고 결과, 서브 = 서브별 과거 줄). 업종코드는 신고서에서
+  const col = (k, y)=> { const has = state.extraBiz.some(b=> b['pyS'+k]!=null || b['pyI'+k]!=null) || val('pastIncome'+k)!=null; if (!has) return [];
+    const pc = ((P[k]&&P[k].sites)||[]);
+    return [{ sales: val('pastSales'+k)!=null ? val('pastSales'+k) : mainSale(y), inc: val('pastIncome'+k), code:(pc[0]||{}).code }]
+      .concat(state.extraBiz.map((b,i)=> ({ sales: b['pyS'+k]!=null ? Number(b['pyS'+k]) : null, inc: b['pyI'+k]!=null ? Number(b['pyI'+k]) : null, code:(pc[i+1]||{}).code }))); };
+  const s2 = col(2, N2), s1 = col(1, N1);
   const cur = [{ name: '메인', sales: null, inc: null, main:true }].concat(state.extraBiz.map((b,i)=> ({ name: b.name || `서브${i+1}`, sales: Number(b.sales)||0, inc: (Number(b.income)||0) })));
   if (S){ cur[0].sales = S.sales; cur[0].inc = S.mainBizIncome; }
   const n = Math.max(s2.length, s1.length, cur.length);
-  if (n < 2 || (!s2.length && !s1.length)) return '';
+  if (n < 2 || (!s2.length && !s1.length)) return '';   // 서브가 없으면(메인만) 생략
   const m = v=> v==null ? '-' : won(v);
   const pc = (inc, sal)=> (inc!=null && sal>0) ? `<br><span style="color:#8A909A;font-size:.85em;">${(inc/sal*100).toFixed(1)}%</span>` : '';
   const cell = x=> x ? `<td>${m(x.sales)}</td><td>${m(x.inc)}${pc(x.inc, x.sales)}</td>` : '<td>-</td><td>-</td>';
@@ -4254,7 +4317,8 @@ function buildYearCompare(sc){
   const PP = state.pastPdf || {};
   d[N].tSales = s1.totalRevenue; d[N].tIncome = s1.bizIncomeTotal;
   [[N1,1],[N2,2]].forEach(([y,k])=>{ const r = PP[k]; const ts = val('pastTSales'+k), ti = val('pastTInc'+k);   // STEP 1 입력 우선, 없으면 신고서 PDF
-    d[y].tSales = ts!==null ? ts : ((r && r.sales) ? r.sales : null); d[y].tIncome = ti!==null ? ti : ((r && r.biz!=null) ? r.biz : null); });
+    const st = pastSiteTotal(k);   // STEP 1 사업장 표 과거 줄 합계(메인+서브) 우선
+    d[y].tSales = st ? st.sales : (ts!==null ? ts : ((r && r.sales) ? r.sales : null)); d[y].tIncome = st ? st.inc : (ti!==null ? ti : ((r && r.biz!=null) ? r.biz : null)); });
   Object.values(d).forEach(o=>{ o.margin = (o.sales>0 && o.income!==null) ? o.income/o.sales*100 : null; o.tMargin = (o.tSales>0 && o.tIncome!=null) ? o.tIncome/o.tSales*100 : null; });
   const money = v=> v===null ? '-' : won(v);
   const pct = v=> v===null ? '-' : v.toFixed(1)+'%';
