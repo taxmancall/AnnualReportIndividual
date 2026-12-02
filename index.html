@@ -3355,12 +3355,18 @@ function buildPLCompare(sc){
   pushItems('Ⅵ. 영업외수익', namesOf('Ⅵ. 영업외수익'));
   push('strong', '영업외비용', totalVals('Ⅶ. 영업외비용','nonOpExp','nonOpExp'));
   pushItems('Ⅶ. 영업외비용', namesOf('Ⅶ. 영업외비용'));
-  push('strong', '당기순이익(소득세 차감전)', totalVals('Ⅷ. 법인세차감전이익','pretax','pretax'));
+  const pretaxVals = totalVals('Ⅷ. 법인세차감전이익','pretax','pretax');
+  push('strong', '당기순이익(소득세 차감전)', pretaxVals);
+  rows.push({ cls:'item rate', name:'소득률 (당기순이익 ÷ 매출)', vals: pretaxVals.map((v,i)=> (v!=null && salesVals[i]) ? v/salesVals[i] : null), memo:'메인 사업장', section:'', fmt:'pct' });
   push('item', '세무조정', estOnly(x=> x.s.taxAdj), '가산 − 차감 − 이월결손금');
   push('item', '타소득합산', estOnly(x=> x.s.otherMerged), '추가 사업장·근로·연금·기타·금융소득');
   { const sx = x=> (x.mainExtra!=null ? x.extra - x.mainExtra : 0);
     if (state.extraBiz.length && sc.some(x=> sx(x)!==0)) push('item extra', '↳ 서브 사업장 부족경비(α)', estOnly(x=> sx(x) ? -sx(x) : 0), '서브 사업장 경비 조정액 합계 — 타소득합산에 반영됨(소득 감소)'); }
-  push('strong', '종합소득금액', estOnly(x=> x.s.incomeTotal));
+  { // 과거 연도 종합소득금액 = STEP 1 과거 신고 결과(사업소득금액 + 타소득금액)
+    const pv = id=>{ const el = document.getElementById(id); return (el && el.value!=='') ? unfmtMoney(el.value) : null; };
+    const {N} = getYears();
+    const pastInc = y=> { const k = y===N-1 ? '1' : (y===N-2 ? '2' : null); if (!k) return null; const b = pv('pastIncome'+k), o = pv('pastOther'+k); return (b==null && o==null) ? null : (b||0) + (o||0); };
+    push('strong', '종합소득금액', cols.map(c=> c.type==='est' ? c.sc.s.incomeTotal : (c.type==='past' ? pastInc(c.year) : null)), '과거 연도는 신고서 기준(사업 + 타소득)'); }
   push('item', '월 종합소득금액', estOnly(x=> x.s.incomeTotal/12));
   push('strong', '총부담세액 예상', estOnly(x=> x.s.totalBurden), '소득세+지방소득세+농특세');
   push('item', '기납부세액(중간예납·원천징수)', estOnly(x=> x.s.prepaid));
@@ -3382,6 +3388,7 @@ function buildPLCompare(sc){
     const tds = r.vals.map((v,ci)=>{
       const sv = salesVals[ci];
       if (v==null) return `<td class="v ${grp(cols[ci])}"></td>`;
+      if (r.fmt==='pct') return `<td class="v ${grp(cols[ci])}"><b>${(v*100).toFixed(1)}%</b></td>`;
       if (v===0 && !alwaysShow.includes(r.name)) return `<td class="v ${grp(cols[ci])}"><span class="z">-</span></td>`;
       const pct = (showPct && sv && !noPct.includes(r.name)) ? `<span class="pc">${(v/sv*100).toFixed(1)}%</span>` : '';
       return `<td class="v ${grp(cols[ci])}">${won(v)}${pct}</td>`;
