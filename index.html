@@ -1397,7 +1397,8 @@ function reductionRateFor(biz, size, region, long){
   const isCapital = region === '수도권(서울/인천/경기)';
   let base = 0;
   if (biz === '일반서적출판업(수도권 중기업 특례)'){
-    base = (size==='중기업' && isCapital) ? 0.10 : (isCapital ? 0 : 0.15);
+    // 일반 서적 출판업: 수도권 소기업 20%·중기업 10%, 수도권 외 소기업 30%·중기업 15% (2025.1.1. 이후 개시 과세연도)
+    base = (size==='소기업') ? (isCapital ? 0.20 : 0.30) : (isCapital ? 0.10 : 0.15);
   } else if (biz === '도매 및 소매업/의료업'){
     base = (size==='소기업') ? 0.10 : (isCapital ? 0 : 0.05);
   } else if (biz === '그 외 감면대상업종(제조업·건설업·정보통신업 등)'){
