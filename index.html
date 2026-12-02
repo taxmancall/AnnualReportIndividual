@@ -664,6 +664,7 @@ table.emp-table td.dim{color:#bbb;}
 #repEmp table{break-inside:avoid;}
 .step-save td,.step-save th{text-align:right;white-space:nowrap;} .step-save th{white-space:normal;} .step-save th:nth-child(3){min-width:58px;} .step-save td:first-child,.step-save th:first-child{text-align:left;}
 .step-save tr.step-rate-chg td{background:#FFF7E6;} .step-save .step-down{color:#9E3B33;font-size:10px;} .step-save td.save-pos{color:#2E6B4F;font-weight:700;} .ev-cmp td:not(:first-child),.ev-cmp th:not(:first-child){text-align:right;white-space:nowrap;} .ev-cmp tr.ev-alpha td{background:#FFF7E6;font-size:12px;} .ev-cmp .ev-dn{color:#9E3B33;font-weight:700;} .ev-cmp .ev-up{color:#2E6B4F;font-weight:700;}
+.ev-list tr.ev-nesum td{border-top:1px dashed #d8cfb8;}
 .ev-list tr.ev-diff td{background:#FFF7E6;}
 .ev-list .ev-head th{font-size:11.5px;color:var(--sub);font-weight:600;background:none;} .card-up{display:inline-block;margin-top:4px;font-size:11px;color:#1F4E79;border:1px solid #BCD3E8;border-radius:6px;padding:1px 7px;cursor:pointer;background:#F3F8FD;} .card-up:hover{background:#E2EEF9;}
 .ev-list td.ev-py{width:150px;min-width:150px;} .ev-list td.ev-py input{width:100%;} .ev-list .ev-head th:nth-child(3){width:150px;}
@@ -866,9 +867,11 @@ table.emp-table td.dim{color:#bbb;}
       <tr><td class="ev-l">일용소득</td><td><input type="text" inputmode="decimal" class="money-input" id="evDaily" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evDaily_py" value="0"></td><td class="ev-n">일용근로자 지급액</td></tr>
       <tr><th colspan="4" class="ev-grp">기타 (적격증빙 외 전부 — 감가상각비·4대보험료·세금과공과·현금 납부 보험료 등 증빙 불요 경비)</th></tr>
       <tr><td class="ev-l">기타금액</td><td><input type="text" inputmode="decimal" class="money-input" id="evOther" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evOther_py" value="0"></td><td class="ev-n">위하고 집계의 기타 합계. 비워 두면 <b>장부 경비 − 적격증빙</b>으로 자동 계산 (<span id="evOtherAuto">0</span>)</td></tr>
-      <tr><td class="ev-l" style="padding-left:22px;">↳ 4대보험료</td><td><input type="text" inputmode="decimal" class="money-input" id="evWelfareIns" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evWelfareIns_py" value="0"></td><td class="ev-n">위하고 전표상 건강·장기요양·고용·산재보험(직원분·대표 본인분)이 <b>복리후생비</b>로 분개된 금액. 증빙 불요 경비로 집계하고, 복리후생비 10% 검토에서도 제외. 국민연금(세금과공과)·계정명이 '건강보험' 등인 경우는 자동 집계되므로 입력하지 않음</td></tr>
-      <tr><td class="ev-l" style="padding-left:22px;">↳ 현금·계좌 납부 보험료<br><small>(차량·기타)</small></td><td><input type="text" inputmode="decimal" class="money-input" id="evInsCash" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evInsCash_py" value="0"></td><td class="ev-n">카드가 아닌 <b>현금·계좌이체</b>로 낸 차량보험료·화재보험료 등만 입력(증빙 불요 경비로 집계). <b>카드로 낸 보험료는 카드 금액에 이미 들어 있으므로 넣지 않습니다.</b> 4대보험료는 자동 집계<span id="evInsBookHint"></span></td></tr>
-      <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">↳ 증빙 불요 경비</td><td id="evAutoNonEv" style="text-align:right;color:var(--sub);">0</td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evNonEv_py" value="0" title="전년 증빙 불요 경비(감가상각·4대보험·세금과공과·보험료·퇴직급여·이자 등). 비워 두면 전년 손익에서 자동"><div id="evNonEvPyAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-n" id="evAutoNonEvList">감가상각비·4대보험·세금과공과·보험료·퇴직급여·이자 등 — 손익계산서에서 자동</td></tr>
+      <tr><td class="ev-l" style="padding-left:22px;">↳ 4대보험료</td><td><input type="text" inputmode="decimal" class="money-input" id="evNE4" value="0"><div id="evNE4Auto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evNE4_py" value="0"><div id="evNE4_pyAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-n">국민연금·건강·장기요양·고용·산재보험 회사부담분·대표 본인분. 비워 두면 손익의 해당 계정으로 자동(복리후생비 등에 섞여 있으면 직접 입력)</td></tr>
+      <tr><td class="ev-l" style="padding-left:22px;">↳ 감가상각비</td><td><input type="text" inputmode="decimal" class="money-input" id="evNEDep" value="0"><div id="evNEDepAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evNEDep_py" value="0"><div id="evNEDep_pyAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-n">감가상각비·무형자산상각비 — 비워 두면 손익에서 자동</td></tr>
+      <tr><td class="ev-l" style="padding-left:22px;">↳ 차량·화재 등 보험료</td><td><input type="text" inputmode="decimal" class="money-input" id="evNEIns" value="0"><div id="evNEInsAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evNEIns_py" value="0"><div id="evNEIns_pyAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-n"><b>현금·계좌이체</b>로 낸 차량·화재보험료 등만 입력. <b>카드로 낸 보험료는 카드 금액에 이미 포함</b>되므로 넣지 않음<span id="evInsBookHint"></span></td></tr>
+      <tr><td class="ev-l" style="padding-left:22px;">↳ 기타</td><td><input type="text" inputmode="decimal" class="money-input" id="evNEEtc" value="0"><div id="evNEEtcAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evNEEtc_py" value="0"><div id="evNEEtc_pyAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-n">세금과공과·퇴직급여·이자비용·기부금·대손 등 — 비워 두면 손익에서 자동</td></tr>
+      <tr class="ev-nesum"><td class="ev-l" style="padding-left:22px;">증빙 불요 경비 합계</td><td id="evAutoNonEv" style="text-align:right;font-weight:700;">0</td><td class="ev-py" id="evNonEvPySum" style="text-align:right;font-weight:700;">0</td><td class="ev-n" id="evAutoNonEvList">4대보험료 + 감가상각비 + 차량·화재 등 보험료 + 기타</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:#b45309;">↳ 적격증빙 외 경비(α)</td><td style="text-align:right;color:#b45309;font-weight:700;"><span id="evAutoAlpha">0</span><div id="evAlphaNeg" style="font-size:10.5px;font-weight:400;color:var(--sub);"></div></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evAlpha_py" value="0" title="전년 신고에 들어간 α. 0이면 전년 기타 − 증빙 불요로 자동"><div id="evAlphaPyAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-n">기타 − 증빙 불요 = 증빙 없이 신고 경비에 들어간 금액(α). 전년 칸은 직접 넣거나 비워 두면 자동 — 보고서에서 <b>α를 빼면 실제 소득률</b>을 전년과 비교합니다</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">※ 재고 증감(기초·기말)</td><td id="evAutoInv" style="text-align:right;color:var(--sub);">0</td><td class="ev-n" id="evAutoInvNote">기말재고 증가분은 매입 세금계산서를 받았어도 당기 경비 아님 → 기타가 음수가 될 수 있음(정상)</td></tr>
       <tr id="evRestRow" style="display:none;"><td class="ev-l" style="padding-left:22px;color:#9E3B33;">↳ 확인 필요 차이</td><td id="evAutoRest" style="text-align:right;color:#9E3B33;font-weight:700;">0</td><td class="ev-n" id="evAutoRestNote">기타 − 증빙 불요 − 재고 변동. 입력한 증빙·자동 집계로 설명되지 않는 금액 → 아래 후보 확인</td></tr>
@@ -3793,17 +3796,31 @@ const NON_EVIDENCE_KEYS = ['감가상각','무형자산상각','상각비','국�
 const INS_ACCOUNT_KEY = '보험료';
 const TEMP_KEYS = ['임시계정','가지급','미결산','대표자','개인'];
 /* 손익계산서 실적(기준일까지)에서 자동 집계: 증빙 불요 경비(감가상각·4대보험·세금과공과 등), 임시계정(미정리·개인 지출 의심), 재고 변동 */
-/* 전년 손익(업로드 원본)에서 증빙 불요 경비 자동 집계 */
-function nonEvFromRaw(year){
-  const d = state.rawDetail && state.rawDetail[year]; if (!d) return 0;
-  let t = 0;
-  ['Ⅳ. 판매비와 관리비','Ⅶ. 영업외비용'].forEach(sec=> (d[sec]||[]).forEach(it=>{
-    const n = normLabel(it.name);
-    if (TEMP_KEYS.some(k=> n.includes(normLabel(k)))) return;
-    if (NON_EVIDENCE_KEYS.some(k=> n.includes(normLabel(k)))) t += Number(it.cur)||0;
-  }));
-  return t;
+/* 증빙 불요 경비 4구분: 4대보험료 / 감가상각비 / 차량·화재 등 보험료(현금 납부분, 직접 입력) / 기타 */
+const NE_4 = ['국민연금','건강보험','고용보험','산재보험','4대보험','사대보험','사회보험','장기요양'];
+const NE_DEP = ['감가상각','무형자산상각','상각비'];
+function neCat(name){
+  const n = normLabel(name);
+  if (TEMP_KEYS.some(k=> n.includes(normLabel(k)))) return null;
+  if (NE_4.some(k=> n.includes(k))) return 'ne4';
+  if (NE_DEP.some(k=> n.includes(k)) && !n.includes('대손')) return 'dep';
+  if (NON_EVIDENCE_KEYS.some(k=> n.includes(normLabel(k)))) return 'etc';
+  return null;
 }
+/* 손익 항목 목록 → 구분별 자동 금액 */
+function neAutoFrom(list){
+  const o = { ne4:0, dep:0, etc:0, items:{ ne4:[], dep:[], etc:[] } };
+  list.forEach(it=>{ const c = neCat(it.name); if (!c || !it.amt) return; o[c] += it.amt; o.items[c].push(it); });
+  return o;
+}
+/* 전년 손익(업로드 원본)에서 자동 집계 */
+function nonEvAutoRaw(year){
+  const d = state.rawDetail && state.rawDetail[year]; if (!d) return neAutoFrom([]);
+  const list = [];
+  ['Ⅳ. 판매비와 관리비','Ⅶ. 영업외비용'].forEach(sec=> (d[sec]||[]).forEach(it=> list.push({ name:it.name, amt:Number(it.cur)||0 })));
+  return neAutoFrom(list);
+}
+function nonEvFromRaw(year){ const a = nonEvAutoRaw(year); return a.ne4 + a.dep + a.etc; }
 function plExpenseBreakdown(){
   const {N} = getYears();
   const out = { nonEv:[], nonEvTotal:0, temp:[], tempTotal:0, inventory:0 };
@@ -3845,10 +3862,13 @@ function evidenceStats(){
   /* 재고가 있는 업종은 매입 세금계산서 전액이 증빙에 잡히지만 기말재고 증가분은 당기 경비가 아니므로
      장부 경비 < 적격증빙 이 될 수 있다 → 기타(장부 경비 − 적격증빙)는 음수 허용, 재고 변동은 별도 행으로 표시 */
   const bucket = ev.other>0 ? ev.other : (bookExp - qualified);
-  const welfareIns = num('evWelfareIns');   // 복리후생비 계정에 섞인 4대보험료(증빙 불요)
+  const neA = neAutoFrom(br.nonEv);                                    // 손익 계정 기준 자동
+  const pick = (id, auto)=> { const el = document.getElementById(id); return (el && unfmtMoney(el.value)) ? num(id) : auto; };
+  const ne = { ne4: pick('evNE4', neA.ne4), dep: pick('evNEDep', neA.dep), ins: num('evNEIns'), etc: pick('evNEEtc', neA.etc) };
+  const welfareIns = Math.max(ne.ne4 - neA.ne4, 0);   // 계정 외(복리후생비 등)에 섞인 4대보험료 — 손익 검토의 복리후생비 재분류용
   const inventory = br.inventory;            // 기초 − 기말 (참고용 — 비교 기준이 매입이므로 계산에는 쓰지 않음)
-  const insCash = num('evInsCash');           // 현금·계좌 납부 보험료(차량·기타) — 카드 납부분은 카드에 포함
-  const nonEv = br.nonEvTotal + welfareIns + insCash;
+  const insCash = ne.ins;
+  const nonEv = ne.ne4 + ne.dep + ne.ins + ne.etc;
   // 임시계정은 '계정과목'이라 카드·세금계산서 등 증빙 유형과 겹친다(카드로 쓴 뒤 과목 미정리 등). 합계에 더하지 않고 장부 금액 그대로 '그중 정리 필요'로 표시
   const temp = br.tempTotal;
   const other = bucket - nonEv;   // 기타 중 미식별(±) — STEP 2-1에서만 '확인 필요 차이'로 표시
@@ -3868,14 +3888,16 @@ function evidenceStats(){
   pv.total = pv.qualified + Math.max(pv.other,0);
   pv.book = pv.other>0 ? pv.total : (pv.bookAuto || pv.total);
   pv.bucket = pv.other>0 ? pv.other : (pv.book - pv.qualified);
-  pv.nonEvAuto = nonEvFromRaw(N-1);
-  pv.nonEv = num('evNonEv_py') || (pv.nonEvAuto + num('evInsCash_py') + num('evWelfareIns_py'));
+  pv.neA = nonEvAutoRaw(N-1);
+  pv.ne = { ne4: pick('evNE4_py', pv.neA.ne4), dep: pick('evNEDep_py', pv.neA.dep), ins: num('evNEIns_py'), etc: pick('evNEEtc_py', pv.neA.etc) };
+  pv.nonEvAuto = pv.neA.ne4 + pv.neA.dep + pv.neA.etc;
+  pv.nonEv = pv.ne.ne4 + pv.ne.dep + pv.ne.ins + pv.ne.etc;
   pv.alphaAuto = pv.bucket - pv.nonEv;   // 적격증빙 + 증빙불요 외 경비(α) — 전년 신고에 들어간 '알파'
   pv.alpha = num('evAlpha_py') || Math.max(pv.alphaAuto, 0);
   pv.pretax = yP['Ⅰ. 매출액']!=null ? (yP['Ⅰ. 매출액']||0) - (yP['Ⅱ. 매출원가']||0) - (yP['Ⅳ. 판매비와 관리비']||0) + (yP['Ⅵ. 영업외수익']||0) - (yP['Ⅶ. 영업외비용']||0) : null;
   pv.sales = yP['Ⅰ. 매출액'] || 0;
   pv.has = pv.qualified > 0 || num('evAlpha_py') > 0;
-  return { ev, pv, labor, qualified, bucket, nonEv, welfareIns, insCash, insBook: br.insBook||0, nonEvItems: br.nonEv, inventory, invItems: br.invItems||[], cogsAct, sgaAct, purchases, temp, tempBook, tempOverlap, tempItems: br.temp, other, otherAuto: ev.other<=0, remainderCalc, total, bookExp, mismatch, actSales, entered: qualified>0 };
+  return { ev, pv, labor, qualified, bucket, nonEv, ne, neA, welfareIns, insCash, insBook: br.insBook||0, nonEvItems: br.nonEv, inventory, invItems: br.invItems||[], cogsAct, sgaAct, purchases, temp, tempBook, tempOverlap, tempItems: br.temp, other, otherAuto: ev.other<=0, remainderCalc, total, bookExp, mismatch, actSales, entered: qualified>0 };
 }
 /* 인건비 증빙칸: 손익계산서 실적(기준일까지)에서 자동 채움 — 직원급여·상여(근로), 사업소득급여·외주(사업), 잡급·일용(일용) */
 function laborFromPL(){
@@ -3939,9 +3961,14 @@ function renderEvidenceHint(){
   { const el = document.getElementById('evAutoAlpha'); if (el) el.title = e.other<0 ? `적격증빙이 (장부 경비 − 증빙 불요)보다 ${won(-e.other)}원 많아 α는 0 — 증빙 불요 경비(보험료 등)를 카드로 결제해 카드 금액에도 들어갔거나, 증빙 중 경비가 아닌 지출이 섞였을 수 있습니다` : ''; }
   st('evAlphaNeg', e.other<0 ? `증빙이 ${won(-e.other)}원 더 많음 → α 0 (증빙 불요로 잡힌 항목이 카드 등 증빙에도 포함됐는지 확인)` : ''); st('evAlphaPyAuto', e.pv.qualified>0 && !num('evAlpha_py') ? '자동 '+won(Math.max(e.pv.alphaAuto,0)) : '');
   st('evTotalPy', won(e.pv.other>0 ? e.pv.total : e.pv.book)); st('evBookPyAuto', e.pv.other>0 ? (e.pv.bookAuto ? '손익(매출원가+판관비) '+won(e.pv.bookAuto) : '') : (e.pv.bookAuto ? '기타 = 손익 경비 − 적격증빙 (자동)' : ''));
-  st('evNonEvPyAuto', e.pv.nonEvAuto && !num('evNonEv_py') ? '자동 '+won(e.pv.nonEvAuto) : '');
+  [['evNE4','ne4'],['evNEDep','dep'],['evNEEtc','etc']].forEach(([id,k])=>{
+    const a = e.neA[k], ap = e.pv.neA[k];
+    st(id+'Auto', !num(id) && a ? '자동 '+won(a) : (num(id) && a ? '손익 '+won(a) : ''));
+    st(id+'_pyAuto', !num(id+'_py') && ap ? '자동 '+won(ap) : '');
+  });
+  st('evNonEvPySum', e.pv.qualified || e.pv.nonEv ? won(e.pv.nonEv) : '-');
   st('evAutoNonEv', won(e.nonEv)); st('evInsBookHint', e.insBook ? ` · 장부 보험료 계정 ${won(e.insBook)}원` : ''); st('evAutoInv', '비교 제외'); st('evAutoTemp', won(e.temp)); st('evOtherAuto', won(e.bookExp - e.qualified)+'원');
-  st('evAutoNonEvList', (e.nonEvItems.length||e.inventory) ? (e.nonEvItems.map(it=> `${it.name} ${won(it.amt)}`).join(' · ') + (e.welfareIns ? ` · 복리후생비 내 4대보험료 ${won(e.welfareIns)}` : '')) : '감가상각비·4대보험·세금과공과·퇴직급여·이자 등 — 손익 업로드 후 자동 (해당 과목 없음)');
+  st('evAutoNonEvList', `4대보험료 ${won(e.ne.ne4)} + 감가상각비 ${won(e.ne.dep)} + 보험료 ${won(e.ne.ins)} + 기타 ${won(e.ne.etc)}` + (e.neA.items.etc.length ? ` (기타: ${e.neA.items.etc.map(it=> it.name).join('·')})` : ''));
   st('evAutoTempList', e.tempItems.length ? e.tempItems.map(it=> `${it.name} ${won(it.amt)}`).join(' · ') + ' — 개인 지출 의심, 정리 필요' : '임시계정·가지급금 등 미정리 금액 — 해당 과목 없음');
   const mm = document.getElementById('evMismatch');
   const restBig = e.entered && Math.abs(e.other) >= Math.max(100000, e.bookExp*0.005);
@@ -4083,7 +4110,7 @@ function renderPLReview(sc){
   const daily = sum(it=> laborKind(it.name)==='daily');
   const free = sum(it=> laborKind(it.name)==='biz');
   const welfareRaw = sum(it=> nm(it, ['복리후생']));
-  const welfareIns = Math.min(num('evWelfareIns'), welfareRaw);   // 복리후생비 계정에 분개된 4대보험료 → 보험료로 재분류
+  const welfareIns = Math.min(Math.round(evidenceStats().welfareIns * mult), welfareRaw);   // 복리후생비 등에 섞인 4대보험료(입력 − 계정 자동) → 보험료로 재분류
   const welfare = welfareRaw - welfareIns;
   const insur = sum(it=> isInsuranceItem(it.name)) + welfareIns;
   // 3.3% 사업소득: 인건비 계정이 없고 지급수수료 등에 섞여 있으면 STEP 2-1 원천세 신고액(사업소득, 연환산)으로 보완
@@ -4396,7 +4423,7 @@ function renderStepSave(s1, hasSavings){
  'adjIn','adjOut','nol','comboDeduction','pensionContrib','yellowUmbrella','otherDeduction',
  'decreasedEmp','empCredit','empCreditCarry','crChild','crBook','crStd','crDiligent','crSocial','crMedical','crEdu','crPension','otherCredit',
  'penalty','midterm','withhold','withholdLocal','extraExpense','extraExpense3',
- 'rentalGross','rentalExpense','wageGross','pensionGross','otherIncomeGross','otherIncomeExpense','otherIncomeExpenseRate','finIncomeGross','evTaxInv','evInv','evCard','evCash','evWedding','evWage','evBizInc','evDaily','evOther','evCardDeduct','evWelfareIns','evCardFx','evCardXl','evInsCash']
+ 'rentalGross','rentalExpense','wageGross','pensionGross','otherIncomeGross','otherIncomeExpense','otherIncomeExpenseRate','finIncomeGross','evTaxInv','evInv','evCard','evCash','evWedding','evWage','evBizInc','evDaily','evOther','evCardDeduct','evCardFx','evCardXl','evNE4','evNEDep','evNEIns','evNEEtc']
  .forEach(id=> document.getElementById(id).addEventListener('input', renderAll));
 document.querySelectorAll('[id$="_py"]').forEach(el=> el.addEventListener('input', renderAll));
 document.getElementById('openDate').addEventListener('change', renderAll);
