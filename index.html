@@ -3256,7 +3256,9 @@ function parseTaxReturn(lines){
   const lbl2 = l=> norm(l).replace(/^[^가-힣]*/,'');
   let owner = null, names = null;
   { const nl = lines.find(l=> /^성명/.test(lbl2(l)));
-    if (nl){ const m = tight(nl).replace(/^.*?성\s*명/,'').trim().match(/[가-힣]{2,5}/); if (m && !/주민|생년|등록/.test(m[0])) owner = m[0]; }
+    // 성명 뒤에 붙어 읽히는 다음 칸 이름(주소·주민등록번호 등)은 잘라냄 — 예: '이윤정주소' → '이윤정'
+    if (nl){ let t = tight(nl).replace(/^.*?성\s*명/,'').replace(/\s+/g,'').replace(/(주소|주민등록번호|주민|생년월일|전화번호|휴대전화|전자우편|상호|사업자등록번호|사업장|국적|거주).*$/,'');
+      const m = t.match(/[가-힣]{2,5}/); if (m) owner = m[0]; }
     const hl = lines.find(l=> /^상호(\(법인명\))?/.test(lbl2(l)) && !/사업자등록번호/.test(norm(l).slice(0,6)));
     if (hl){ const rest = hl.replace(/^[^가-힣]*상\s*호(\s*\(\s*법\s*인\s*명\s*\))?/,'').trim(); const toks = rest.split(/\s{2,}|\s(?=[^\s]+$)/).map(x=> x.trim()).filter(Boolean);
       const toks1 = rest.split(/\s+/).filter(Boolean);
