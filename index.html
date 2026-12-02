@@ -1897,10 +1897,14 @@ function removeExtraBiz(id){
   renderExtraBizList();
   renderAll();
 }
+/* 서브 사업장 필수 확인(성실신고 업종·감면 업종구분): 한 번 선택하거나 열어 본 뒤 그대로 두면 확인 처리(작업 파일에 저장) */
+function subChecked(b, f){ return (state.mustChecked||[]).includes(b.id+':'+f); }
+function markSubChecked(id, f){ const k = id+':'+f; if ((state.mustChecked||[]).includes(k)) return; state.mustChecked = (state.mustChecked||[]).concat(k); try { renderExtraBizList(); } catch(e){} }
 function updateExtraBiz(id, field, value, skipRender){
   const b = state.extraBiz.find(x=>x.id===id);
   if (!b) return;
   b[field] = value;
+  if (field==='dilCat' || field==='bizType'){ const k = id+':'+field; if (!(state.mustChecked||[]).includes(k)) state.mustChecked = (state.mustChecked||[]).concat(k); }
   // 사업장 표(STEP 1)에서 바꾼 설정(성실신고 업종·감면 업종·규모·소재지 등)을 STEP 3 서브 열에도 바로 반영
   if (!skipRender && ['dilCat','bizType','bizSize','bizRegion','sido','sigungu','industry','owner'].includes(field)){ try { renderExtraBizList(); } catch(e){} }
   if (!skipRender) renderAll();
@@ -1935,7 +1939,7 @@ function renderExtraBizList(){
     imRowEv: list.map(b=> `<td class="sub-col"><input type="text" inputmode="decimal" class="money-input" value="${b.evQual?fmtMoney(b.evQual):''}" placeholder="세금계산서·카드·인건비 등" oninput="updateExtraBiz('${b.id}','evQual',unfmtMoney(this.value),true)" onfocus="xbFocus(this)" onblur="xbBlur(this); renderAll();"></td>`),
     imRowInc: list.map(b=> `<td class="sub-col auto" id="xbInc_${b.id}">${won(b.income)}</td>`),
     imRowSum: list.map(b=> `<td class="sub-col" id="xbSum_${b.id}">${won(b.income)}</td>`),
-    imRowDil: list.map(b=> `<td class="sub-col im-set" style="font-size:12px;">${({1500000000:'1호 · 15억원',750000000:'2호 · 7.5억원',500000000:'3호 · 5억원'})[b.dilCat]||'-'}<br><small style="color:var(--sub);">(STEP 1 사업장 표)</small></td>`),
+    imRowDil: list.map(b=> `<td class="sub-col im-set" style="font-size:12px;">${({1500000000:'1호 · 15억원',750000000:'2호 · 7.5억원',500000000:'3호 · 5억원'})[b.dilCat]||'-'}<br>${subChecked(b,'dilCat') ? '<small style="color:var(--sub);">(STEP 1 사업장 표)</small>' : '<small style="color:#E07B00;font-weight:700;">⚠ STEP 1 사업장 표에서 확인</small>'}</td>`),
     imRowSet: list.map(b=> `<td class="sub-col im-set">${coopOn() ? `<select onchange="updateExtraBiz('${b.id}','owner',this.value)" title="이 서브 사업소득의 귀속"><option value="all" ${(!b.owner||b.owner==='all')?'selected':''}>귀속: 공동(지분 안분)</option>${state.coop.partners.map(p=> `<option value="${p.id}" ${b.owner===p.id?'selected':''}>귀속: ${escAttr(p.name||'-')}</option>`).join('')}</select>` : ''}<div style="font-size:11.5px;color:var(--sub);line-height:1.45;">${esc([b.sido,b.sigungu].filter(Boolean).join(' ')||(b.bizRegion||''))}${b.industry?'<br>'+esc(b.industry):''}<br>${esc(b.bizType||'')} · ${esc(b.bizSize||'')}<br><small>설정은 STEP 1 사업장 표</small></div></td>`)
   };
   Object.keys(cells).forEach(rid=>{
@@ -1961,8 +1965,9 @@ function siteTableInit(){
 function renderSiteTable(){
   const tbl = document.getElementById('siteTable'); if (!tbl) return;
   siteTableInit();
-  const dilSel = (b)=> `<select onchange="updateExtraBiz('${b.id}','dilCat',Number(this.value))"><option value="1500000000" ${b.dilCat===1500000000?'selected':''}>1호 · 15억원</option><option value="750000000" ${b.dilCat===750000000?'selected':''}>2호 · 7.5억원</option><option value="500000000" ${b.dilCat===500000000?'selected':''}>3호 · 5억원</option></select>`;
-  const sel = (b, field, opts)=> `<select onchange="updateExtraBiz('${b.id}','${field}',this.value)">${opts.map(o=> `<option ${o===b[field]?'selected':''}>${o}</option>`).join('')}</select>`;
+  const mc = (b,f)=> subChecked(b,f) ? '' : ` class="must-check" onblur="if(event.isTrusted) markSubChecked('${b.id}','${f}')"`;
+  const dilSel = (b)=> `<select${mc(b,'dilCat')} onchange="updateExtraBiz('${b.id}','dilCat',Number(this.value))"><option value="1500000000" ${b.dilCat===1500000000?'selected':''}>1호 · 15억원</option><option value="750000000" ${b.dilCat===750000000?'selected':''}>2호 · 7.5억원</option><option value="500000000" ${b.dilCat===500000000?'selected':''}>3호 · 5억원</option></select>`;
+  const sel = (b, field, opts)=> `<select${field==='bizType' ? mc(b,'bizType') : ''} onchange="updateExtraBiz('${b.id}','${field}',this.value)">${opts.map(o=> `<option ${o===b[field]?'selected':''}>${o}</option>`).join('')}</select>`;
   tbl.innerHTML = `<thead><tr><th>구분</th><th>상호</th><th>시·도</th><th>시·군·구</th><th>업종 (명·코드)</th><th>감면 업종구분</th><th>수도권 여부</th><th>성실신고 업종</th><th>매출(연간 추정)</th><th>중특 감면율</th><th></th></tr></thead>
     <tbody><tr class="site-main"><td><b>메인</b></td><td id="siteMainName">${esc(document.getElementById('bizName').value||'-')}</td><td data-slot="mainSido"></td><td data-slot="mainSigungu"></td><td data-slot="mainIndustry"></td><td data-slot="bizType"></td><td data-slot="bizRegion"></td><td data-slot="diligentBizCategory"></td><td class="num" id="siteSales_m"></td><td class="num" id="siteRate_m"></td><td></td></tr>
     ${state.extraBiz.map((b,i)=> `<tr><td>서브${i+1}</td><td><input type="text" value="${escAttr(b.name||'')}" placeholder="상호" onchange="updateExtraBiz('${b.id}','name',this.value); renderExtraBizList();"></td>
@@ -2306,7 +2311,7 @@ function diligentCheck(s){
 }
 function renderDiligentCheck(s){
   const d = diligentCheck(s);
-  const mc = document.getElementById('imDilMain'); if (mc) mc.innerHTML = `${DIL_NAME[parseInt(document.getElementById('diligentBizCategory').value,10)]||''}<br><small>(STEP 1에서 선택)</small>`;
+  const mc = document.getElementById('imDilMain'); if (mc) mc.innerHTML = `${DIL_NAME[parseInt(document.getElementById('diligentBizCategory').value,10)]||''}<br>${(state.mustChecked||[]).includes('diligentBizCategory') ? '<small>(STEP 1에서 선택)</small>' : '<small style="color:#E07B00;font-weight:700;">⚠ STEP 1 사업장 표에서 확인</small>'}`;
   const wrap = document.getElementById('diligentBadgeWrap');
   const multi = d.rows.length>1;
   wrap.innerHTML = `<div class="badge-diligent ${d.isTarget?'yes':'no'}">
