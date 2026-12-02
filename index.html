@@ -4089,7 +4089,12 @@ function buildYearCompare(sc){
     const nat = val(id), rural = val('pastRural'+i)||0, h = document.getElementById('pastTaxHint'+i);
     if (h) h.textContent = nat===null ? '' : `+ 지방세 ${won(Math.floor(nat*0.1/10)*10)}${rural?` + 농특세 ${won(rural)}`:''} = ${won(natToTotal(nat, rural))}`;
   });
-  Object.values(d).forEach(o=>{ o.margin = (o.sales>0 && o.income!==null) ? o.income/o.sales*100 : null; });
+  // 메인 + 서브 합계: 당해는 사업장 합계, 과거는 업로드한 신고서 PDF의 총수입금액·사업소득금액(모든 사업장 합계), 없으면 빈칸
+  const hasSub = state.extraBiz.length > 0;
+  const PP = state.pastPdf || {};
+  d[N].tSales = s1.totalRevenue; d[N].tIncome = s1.bizIncomeTotal;
+  [[N1,1],[N2,2]].forEach(([y,k])=>{ const r = PP[k]; d[y].tSales = (r && r.sales) ? r.sales : null; d[y].tIncome = (r && r.biz!=null) ? r.biz : null; });
+  Object.values(d).forEach(o=>{ o.margin = (o.sales>0 && o.income!==null) ? o.income/o.sales*100 : null; o.tMargin = (o.tSales>0 && o.tIncome!=null) ? o.tIncome/o.tSales*100 : null; });
   const money = v=> v===null ? '-' : won(v);
   const pct = v=> v===null ? '-' : v.toFixed(1)+'%';
   const diff = (a,b)=> (a===null||b===null) ? '-' : ((a-b>=0?'+':'-')+won(Math.abs(a-b)));
@@ -4097,7 +4102,7 @@ function buildYearCompare(sc){
   const pp = (a,b)=> (a===null||b===null) ? '-' : ((a-b>=0?'+':'-')+Math.abs(a-b).toFixed(1)+'%p');
   const short = v=> v===null ? '-' : (Math.abs(v)>=1e8 ? (v/1e8).toFixed(2).replace(/\.?0+$/,'')+'억' : Math.round(v/1e4).toLocaleString('ko-KR')+'만');
   // ②·③안 값 (매출은 부족경비와 무관하므로 ①안만)
-  const scen = sc.filter((x,i)=> i===0 || x.extra!==0).map(x=>{ const o={ key:x.key, sales:x.s.sales, income:x.s.mainBizIncome, tax:x.s.totalBurden }; o.margin = o.sales>0 ? o.income/o.sales*100 : null; return o; });
+  const scen = sc.filter((x,i)=> i===0 || x.extra!==0).map(x=>{ const o={ key:x.key, sales:x.s.sales, income:x.s.mainBizIncome, tax:x.s.totalBurden, tSales:x.s.totalRevenue, tIncome:x.s.bizIncomeTotal }; o.margin = o.sales>0 ? o.income/o.sales*100 : null; o.tMargin = o.tSales>0 ? o.tIncome/o.tSales*100 : null; return o; });
   const panel = (title,key,fmt,isPct,multi)=>{
     const base=[{lab:String(N2),v:d[N2][key],c:'#9DB2C8'},{lab:String(N1),v:d[N1][key],c:'#6F8FB0'}];
     const scCols=['#C89B3C','#7C6FB0','#3E8E7E'];
@@ -4122,10 +4127,11 @@ function buildYearCompare(sc){
   };
   const multi = scen.length>1;
   const graph = `<div class="yc-grid">${panel('메인 사업장 매출','sales',money,false,false)}${panel('메인 사업소득금액','income',money,false,multi)}${panel('마진율','margin',pct,true,multi)}${panel('실부담 세금(국세+지방세+농특세)','tax',money,false,multi)}</div>`
+    + (hasSub ? `<div class="yc-grid" style="grid-template-columns:repeat(3,1fr);margin-top:8px;">${panel('전체 매출 (메인+서브)','tSales',money,false,false)}${panel('전체 사업소득금액 (메인+서브)','tIncome',money,false,multi)}${panel('전체 마진율 (메인+서브)','tMargin',pct,true,multi)}</div>` : '')
 ;
   const dl = (key,fmt)=>{
     const a=d[N][key], b=d[N1][key], c=d[N2][key];
-    if (key==='margin') return [pp(b,c), pp(a,b)];
+    if (key==='margin' || key==='tMargin') return [pp(b,c), pp(a,b)];
     return [diff(b,c)+rate(b,c), diff(a,b)+rate(a,b)];
   };
   const row=(label,key,fmt)=>{ const [x,y]=dl(key,fmt); return `<tr><td>${label}</td><td>${fmt(d[N2][key])}</td><td>${fmt(d[N1][key])}</td><td><b>${fmt(d[N][key])}</b></td><td>${x}</td><td>${y}</td></tr>`; };
@@ -4136,9 +4142,10 @@ function buildYearCompare(sc){
     ${row('메인 사업장 매출','sales',money)}
     ${row('메인 사업소득금액','income',money)}
     ${row('마진율(메인 사업소득금액÷매출)','margin',pct)}
+    ${hasSub ? row('<b>전체 매출 (메인+서브)</b>','tSales',money) + row('<b>전체 사업소득금액 (메인+서브)</b>','tIncome',money) + row('<b>전체 마진율 (전체 사업소득÷전체 매출)</b>','tMargin',pct) : ''}
     ${row('실부담 세금(국세+지방소득세+농특세)','tax',money)}
   </table>
-  <p style="font-size:11px;color:var(--sub);margin:4px 0 0;">※ ${N}년은 ①안(연간 추정 그대로) 기준이며 매출·사업소득금액은 메인 사업장만 비교합니다(추가 사업장·임대·근로 등 제외). 세금은 사업장별 구분이 불가해 종합소득세 전체 기준이며, 과거 연도는 입력한 국세(결정세액)에 지방소득세 10%와 농어촌특별세를 더한 금액입니다. 과거 연도 매출을 입력하지 않으면 메인 사업장 손익계산서 매출로 표시됩니다. 마진율 증감은 %p입니다.</p>`;
+  <p style="font-size:11px;color:var(--sub);margin:4px 0 0;">※ ${N}년은 ①안(연간 추정 그대로) 기준이며 매출·사업소득금액은 메인 사업장만 비교합니다(추가 사업장·임대·근로 등 제외).${hasSub ? ' 「전체(메인+서브)」 행은 사업장 합계이며, 과거 연도는 업로드한 신고서 PDF의 총수입금액·사업소득금액(모든 사업장 합계) 기준입니다(PDF가 없으면 -).' : ''} 세금은 사업장별 구분이 불가해 종합소득세 전체 기준이며, 과거 연도는 입력한 국세(결정세액)에 지방소득세 10%와 농어촌특별세를 더한 금액입니다. 과거 연도 매출을 입력하지 않으면 메인 사업장 손익계산서 매출로 표시됩니다. 마진율 증감은 %p입니다.</p>`;
 }
 
 
