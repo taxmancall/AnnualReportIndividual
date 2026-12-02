@@ -4377,6 +4377,11 @@ function buildYearCompare(sc){
   [[N1,1],[N2,2]].forEach(([y,k])=>{ const r = PP[k]; const ts = val('pastTSales'+k), ti = val('pastTInc'+k);   // STEP 1 입력 우선, 없으면 신고서 PDF
     const st = pastSiteTotal(k);   // STEP 1 사업장 표 과거 줄 합계(메인+서브) 우선
     d[y].tSales = st ? st.sales : (ts!==null ? ts : ((r && r.sales) ? r.sales : null)); d[y].tIncome = st ? st.inc : (ti!==null ? ti : ((r && r.biz!=null) ? r.biz : null)); });
+  // 종합소득금액: 과거는 신고서(PDF, 없으면 사업소득 + 타소득 입력), 당해는 ①안
+  d[N].ci = s1.incomeTotal;
+  [[N1,1],[N2,2]].forEach(([y,k])=>{ const r = PP[k]; const b = val('pastIncome'+k), o = val('pastOther'+k);
+    d[y].ci = (r && r.income!=null) ? r.income : ((b==null && o==null) ? null : (b||0) + (o||0)); });
+  Object.values(d).forEach(o=>{ const base = (hasSub && o.tSales>0) ? o.tSales : o.sales; o.ciRate = (base>0 && o.ci!=null) ? o.ci/base*100 : null; o.taxRate = (o.ci>0 && o.tax!=null) ? o.tax/o.ci*100 : null; });
   Object.values(d).forEach(o=>{ o.margin = (o.sales>0 && o.income!==null) ? o.income/o.sales*100 : null; o.tMargin = (o.tSales>0 && o.tIncome!=null) ? o.tIncome/o.tSales*100 : null; });
   const money = v=> v===null ? '-' : won(v);
   const pct = v=> v===null ? '-' : v.toFixed(1)+'%';
@@ -4414,7 +4419,7 @@ function buildYearCompare(sc){
 ;
   const dl = (key,fmt)=>{
     const a=d[N][key], b=d[N1][key], c=d[N2][key];
-    if (key==='margin' || key==='tMargin') return [pp(b,c), pp(a,b)];
+    if (key==='margin' || key==='tMargin' || key==='ciRate' || key==='taxRate') return [pp(b,c), pp(a,b)];
     return [diff(b,c)+rate(b,c), diff(a,b)+rate(a,b)];
   };
   const row=(label,key,fmt)=>{ const [x,y]=dl(key,fmt); return `<tr><td>${label}</td><td>${fmt(d[N2][key])}</td><td>${fmt(d[N1][key])}</td><td><b>${fmt(d[N][key])}</b></td><td>${x}</td><td>${y}</td></tr>`; };
@@ -4422,11 +4427,15 @@ function buildYearCompare(sc){
   ${graph}
   <table class="rep-table yearcmp">
     <tr><th>구분</th><th>${N2}년 신고</th><th>${N1}년 신고</th><th>${N}년 추정(①안)</th><th>${N1}년 vs ${N2}년</th><th>${N}년 vs ${N1}년</th></tr>
+    ${row('<b>종합소득금액</b>','ci',money)}
+    ${row(`<b>소득률</b> <small style="font-weight:400;color:var(--sub);">(종합소득금액÷${hasSub?'전체 ':''}매출)</small>`,'ciRate',pct)}
+    ${row('<b>실부담 세금</b> <small style="font-weight:400;color:var(--sub);">(국세+지방소득세+농특세)</small>','tax',money)}
+    ${row('세부담률 <small style="color:var(--sub);">(세금÷종합소득금액)</small>','taxRate',pct)}
+    <tr><td colspan="6" style="background:#EEF1F5;font-size:12px;font-weight:700;color:var(--navy);padding:5px 10px;">사업장 매출 · 사업소득금액</td></tr>
     ${row('메인 사업장 매출','sales',money)}
     ${row('메인 사업소득금액','income',money)}
     ${row('마진율(메인 사업소득금액÷매출)','margin',pct)}
     ${hasSub ? row('<b>전체 매출 (메인+서브)</b>','tSales',money) + row('<b>전체 사업소득금액 (메인+서브)</b>','tIncome',money) + row('<b>전체 마진율 (전체 사업소득÷전체 매출)</b>','tMargin',pct) : ''}
-    ${row('실부담 세금(국세+지방소득세+농특세)','tax',money)}
   </table>
   ${siteYearTable(s1)}
   <p style="font-size:11px;color:var(--sub);margin:4px 0 0;">※ ${N}년은 ①안(연간 추정 그대로) 기준이며 매출·사업소득금액은 메인 사업장만 비교합니다(추가 사업장·임대·근로 등 제외).${hasSub ? ' 「전체(메인+서브)」 행은 사업장 합계이며, 과거 연도는 STEP 1 과거 신고 결과의 「전체 매출·전체 사업소득금액」(신고서 PDF를 올리면 자동 입력) 기준입니다(비어 있으면 -).' : ''} 세금은 사업장별 구분이 불가해 종합소득세 전체 기준이며, 과거 연도는 입력한 국세(결정세액)에 지방소득세 10%와 농어촌특별세를 더한 금액입니다. 과거 연도 매출을 입력하지 않으면 메인 사업장 손익계산서 매출로 표시됩니다. 마진율 증감은 %p입니다.</p>`;
