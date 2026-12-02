@@ -3467,6 +3467,7 @@ function buildPrevYear(src){
   o.calcTax = py('calcTaxIn') || null;
   o.rate55 = o.taxBase ? marginalRateFor(o.taxBase) : null;
   if (py('localIn')){ o.local = py('localIn'); o.total = (nat||0) + o.local + rural + (o.penalty||0); }
+  o.rate = (o.total!=null && income>0) ? (o.total/income*100).toFixed(1)+'%' : null;   // 세부담율 = 총부담세액(가산세 포함) ÷ 종합소득금액 — 당해 열과 같은 기준
   o.crTotal = ['crChild','crBook','crStd','empCredit','empCreditCarry','crDiligent','crSocial','crMedical','crEdu','crPension','otherCredit'].reduce((a,id)=> a+o[id], 0);
   o.payable = nat!==null ? nat + (o.penalty||0) - o.midterm - o.withhold : null;   // 결정세액 + 가산세 − 기납부
   o.netPayable = (o.total!==null) ? o.total - o.midterm - o.withhold - o.withholdLocal : null;
