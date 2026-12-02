@@ -851,7 +851,7 @@ table.emp-table td.dim{color:#bbb;}
     <h2><span class="step-no">2-1</span>증빙별 경비 집계 (기준일까지 실적 · 위하고 집계 금액)</h2>
     <p class="hint">위하고에서 기준일(<span class="yN">N</span>.1.1 ~ 기준월 말)까지 수취·신고한 금액을 유형별로 넣으세요. <b id="evVatNote"></b> 손익계산서 경비와 비교해 "증빙 없는 경비"와 "카드 사용액 부족"을 보고서에 보여줍니다. 모르는 칸은 0으로 두면 됩니다.</p>
     <table class="ev-list">
-      <tr class="ev-head"><th></th><th><span class="yN">N</span>년 (기준월까지)</th><th><span class="yN1">N-1</span>년 (연간, 선택)</th><th style="text-align:left;font-weight:400;">전년 금액을 넣으면 보고서에서 <b>전년 대비 증빙 구성</b>(카드·현금영수증 감소 등)을 비교합니다 <label style="margin-left:8px;font-weight:600;color:var(--navy);white-space:nowrap;"><input type="checkbox" id="evCmpOn" style="width:auto;" checked> 보고서에 전년 비교 넣기</label></th></tr>
+      <tr class="ev-head"><th></th><th><span class="yN">N</span>년 (기준월까지)</th><th><span class="yN1">N-1</span>년 (연간, 선택)</th><th style="text-align:left;font-weight:400;">전년 금액을 넣으면 보고서에서 <b>전년 대비 증빙 구성</b>(카드·현금영수증 감소 등)을 비교합니다 <label style="margin-left:8px;font-weight:600;color:var(--navy);white-space:nowrap;"><input type="checkbox" id="evCmpOn" style="width:auto;" checked> 보고서에 전년 비교 넣기</label> <label style="margin-left:8px;font-weight:600;color:var(--navy);white-space:nowrap;"><input type="checkbox" id="alphaTblOn" style="width:auto;" checked> α 제외 소득률 표 넣기</label></th></tr>
       <tr><th colspan="4" class="ev-grp">매입 증빙</th></tr>
       <tr><td class="ev-l">세금계산서</td><td><input type="text" inputmode="decimal" class="money-input" id="evTaxInv" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evTaxInv_py" value="0"></td><td class="ev-n" id="evNoteTax">전자·종이 매입세금계산서 공급가액</td></tr>
       <tr><td class="ev-l">계산서</td><td><input type="text" inputmode="decimal" class="money-input" id="evInv" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evInv_py" value="0"></td><td class="ev-n">면세 매입계산서</td></tr>
@@ -4007,7 +4007,7 @@ function alphaRateTable(sc, e){
   const rate = (i, s)=> s>0 ? (i/s*100).toFixed(1)+'%' : '-';
   const rows = [];
   if (pastSales>0 && pastInc!=null) rows.push({ k:`${N-1}년 신고`, sales:pastSales, inc:pastInc, a:P.alpha, note: P.pretax!=null ? '전년 손익계산서' : '전년 신고 사업소득금액' });
-  if (sr) sc.forEach((x,i)=>{ const c = sr.sites[0].cols[i]; rows.push({ k:`${N}년 ${x.key}안`, sales:c.sales, inc:c.inc, a:c.gap, note: i===0 ? '연간 추정' : (x.mainExtra>0 ? `α ${won(x.mainExtra)} 추가` : `경비 감축 ${won(-(x.mainExtra||0))}`) }); });
+  if (sr) sc.forEach((x,i)=>{ const c = sr.sites[0].cols[i]; rows.push({ k:`${N}년 ${x.key}안`, sales:c.sales, inc:c.inc, a:c.gap, note: i===0 ? '연간 추정' : ((x.mainExtra||0)>0 ? `α ${won(x.mainExtra)} 추가` : ((x.mainExtra||0)<0 ? `경비 감축 ${won(-x.mainExtra)}` : '메인 조정 없음')) }); });
   if (!rows.length) return '';
   return `<div class="plr-sub" style="margin-top:10px;font-weight:700;color:var(--navy);font-size:12.5px;">α를 빼면 실제 소득률 (메인 사업장 · 신고 소득률과 비교)</div>
     <table class="plr-tbl ev-cmp"><tr><th>구분</th><th>매출</th><th>신고 당기순이익</th><th>신고 소득률</th><th>적격증빙 외 경비(α)</th><th>α 제외 당기순이익</th><th>α 제외 소득률</th><th style="text-align:left;">비고</th></tr>
@@ -4081,7 +4081,7 @@ function evidenceReviewHTML(sc){
       <tr class="sum"><td>합계 (= 장부 경비: 당기 매입 + 판관비)</td><td>${won(e.total)}</td><td>${pct(e.total,e.bookExp)}</td><td>${won(ann(e.total))}</td><td>${won(P.book)}</td><td>100.0%</td><td>${chgCell(e.total, P.book)}</td><td></td></tr>
       <tr class="sum"><td>적격증빙 합계</td><td>${won(e.qualified)}</td><td>${pct(e.qualified,e.bookExp)}</td><td>${won(ann(e.qualified))}</td><td>${won(P.qualified)}</td><td>${pct(P.qualified,P.book)}</td><td>${chgCell(e.qualified, P.qualified)}</td><td>${ppCell(e.qualified, P.qualified)}</td></tr>
     </table>
-    ${alphaRateTable(sc, e)}
+    ${(document.getElementById('alphaTblOn')||{checked:true}).checked ? alphaRateTable(sc, e) : ''}
     <div class="plr-q">${msgs.map(m=> `<div>· ${m}</div>`).join('')}<div style="margin-top:4px;"><b>세금은 증빙 싸움입니다.</b> 모든 카드 사용이 경비는 아니지만, 카드·현금영수증 없이 쓴 사업 지출은 경비로 남지 않습니다. 남은 기간(${baseMonths>=12?'연말까지':baseMonths+1+'~12월'}) 지출은 사업용 카드와 세금계산서로 받아 주세요.</div></div>
   </div>`;
   return `<div class="plr-item full">
@@ -4434,7 +4434,7 @@ function renderStepSave(s1, hasSavings){
  .forEach(id=> document.getElementById(id).addEventListener('input', renderAll));
 document.querySelectorAll('[id$="_py"]').forEach(el=> el.addEventListener('input', renderAll));
 document.getElementById('openDate').addEventListener('change', renderAll);
-['redKind','startupRate','insMode','insPension','evCmpOn'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
+['redKind','startupRate','insMode','insPension','evCmpOn','alphaTblOn'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
 document.getElementById('otherIncomeSeparate').addEventListener('change', renderAll);
 document.getElementById('otherExpAuto').addEventListener('change', renderAll);
 document.getElementById('minTaxOn').addEventListener('change', renderAll);
