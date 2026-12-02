@@ -666,7 +666,11 @@ table.emp-table td.dim{color:#bbb;}
 .step-save tr.step-rate-chg td{background:#FFF7E6;} .step-save .step-down{color:#9E3B33;font-size:10px;} .step-save td.save-pos{color:#2E6B4F;font-weight:700;} .ev-cmp td:not(:first-child),.ev-cmp th:not(:first-child){text-align:right;white-space:nowrap;} .ev-cmp tr.ev-alpha td{background:#FFF7E6;font-size:12px;} .ev-cmp .ev-dn{color:#9E3B33;font-weight:700;} .ev-cmp .ev-up{color:#2E6B4F;font-weight:700;}
 .ev-list tr.ev-nesum td{border-top:1px dashed #d8cfb8;}
 .ev-list tr.ev-diff td{background:#FFF7E6;}
-.ev-list .ev-head th{font-size:11.5px;color:var(--sub);font-weight:600;background:none;} .card-up{display:inline-block;margin-top:4px;font-size:11px;color:#1F4E79;border:1px solid #BCD3E8;border-radius:6px;padding:1px 7px;cursor:pointer;background:#F3F8FD;} .card-up:hover{background:#E2EEF9;}
+.ev-list .ev-head th{font-size:11.5px;color:var(--sub);font-weight:600;background:none;} .print-opts{border:1px solid #d8cfb8;border-radius:10px;background:#FFFDF7;padding:10px 14px;margin:14px 0 6px;} .print-opts .po-title{font-weight:700;color:var(--navy);font-size:13px;margin-bottom:6px;} .print-opts .po-title span{font-weight:400;color:var(--sub);font-size:11.5px;margin-left:6px;} .print-opts .po-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 14px;} .print-opts label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink);margin:0;} .print-opts input{width:auto;}
+.past-mode{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 8px;font-size:12.5px;} .past-mode label{display:flex;align-items:center;gap:4px;font-weight:600;color:var(--navy);} .past-mode input{width:auto;}
+.past-pdf-btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px;} .past-pdf-btns .card-up{font-size:12.5px;padding:4px 12px;}
+.pdf-res{border:1px solid #d8cfb8;border-radius:8px;padding:8px 10px;margin:6px 0;background:#FCFAF5;font-size:12px;} .pdf-res table{width:100%;border-collapse:collapse;} .pdf-res td,.pdf-res th{padding:3px 6px;border-bottom:1px solid #eee;text-align:right;} .pdf-res td:first-child,.pdf-res th:first-child{text-align:left;}
+.card-up{display:inline-block;margin-top:4px;font-size:11px;color:#1F4E79;border:1px solid #BCD3E8;border-radius:6px;padding:1px 7px;cursor:pointer;background:#F3F8FD;} .card-up:hover{background:#E2EEF9;}
 .ev-list td.ev-py{width:150px;min-width:150px;} .ev-list td.ev-py input{width:100%;} .ev-list .ev-head th:nth-child(3){width:150px;}
 .step-save td.save-all{color:#1F4E79;font-weight:700;background:#EEF5FB;}
 </style>
@@ -799,6 +803,19 @@ table.emp-table td.dim{color:#bbb;}
     </div>
     <div style="margin-top:14px;">
       <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px;">과거 2개년 종합소득세 신고 결과 <span style="font-weight:400;color:var(--sub);font-size:12px;">(보고서 첫 장 비교표용 · 메인 사업장 기준, 신고서 기준으로 입력)</span></div>
+      <div class="past-mode">
+        <label><input type="radio" name="pastMode" value="manual" checked> 직접 입력</label>
+        <label><input type="radio" name="pastMode" value="pdf"> 신고서 PDF 업로드</label>
+        <span style="color:var(--sub);font-size:11.5px;">PDF가 없으면 직접 입력 — 두 방식 모두 아래 칸과 STEP 4의 <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 칸에 같은 값이 들어갑니다</span>
+      </div>
+      <div id="pastPdfPanel" style="display:none;">
+        <div class="past-pdf-btns">
+          <label class="card-up">📄 <span class="yN2">N-2</span>년 신고서 PDF<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="handleTaxPdf(this.files[0],2);this.value=''"></label>
+          <label class="card-up">📄 <span class="yN1">N-1</span>년 신고서 PDF<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="handleTaxPdf(this.files[0],1);this.value=''"></label>
+          <span style="color:var(--sub);font-size:11.5px;">홈택스에서 저장한 종합소득세 신고서(과세표준확정신고 및 납부계산서) PDF — 스캔본은 인식 불가</span>
+        </div>
+        <div id="pastPdfResult"></div>
+      </div>
       <div id="pastTaxSingle">
       <table class="income-matrix" style="min-width:0;">
         <tr><th>귀속연도</th><th>메인 사업장 매출</th><th>메인 사업소득금액<br><span style="font-weight:400;font-size:11px;">(신고서 기준)</span></th><th>타소득금액<br><span style="font-weight:400;font-size:11px;">(근로·연금·임대·기타·금융 등, 신고서)</span></th><th>국세(종합소득세 결정세액)<br><span style="font-weight:400;font-size:11px;">입력 시 지방소득세 10%를 더해 표시</span></th><th>농어촌특별세<br><span style="font-weight:400;font-size:11px;">(감면·공제분 20%, 있으면 입력)</span></th></tr>
@@ -851,7 +868,7 @@ table.emp-table td.dim{color:#bbb;}
     <h2><span class="step-no">2-1</span>증빙별 경비 집계 (기준일까지 실적 · 위하고 집계 금액)</h2>
     <p class="hint">위하고에서 기준일(<span class="yN">N</span>.1.1 ~ 기준월 말)까지 수취·신고한 금액을 유형별로 넣으세요. <b id="evVatNote"></b> 손익계산서 경비와 비교해 "증빙 없는 경비"와 "카드 사용액 부족"을 보고서에 보여줍니다. 모르는 칸은 0으로 두면 됩니다.</p>
     <table class="ev-list">
-      <tr class="ev-head"><th></th><th><span class="yN">N</span>년 (기준월까지)</th><th><span class="yN1">N-1</span>년 (연간, 선택)</th><th style="text-align:left;font-weight:400;">전년 금액을 넣으면 보고서에서 <b>전년 대비 증빙 구성</b>(카드·현금영수증 감소 등)을 비교합니다 <label style="margin-left:8px;font-weight:600;color:var(--navy);white-space:nowrap;"><input type="checkbox" id="evCmpOn" style="width:auto;" checked> 보고서에 전년 비교 넣기</label> <label style="margin-left:8px;font-weight:600;color:var(--navy);white-space:nowrap;"><input type="checkbox" id="alphaTblOn" style="width:auto;" checked> α 제외 소득률 표 넣기</label></th></tr>
+      <tr class="ev-head"><th></th><th><span class="yN">N</span>년 (기준월까지)</th><th><span class="yN1">N-1</span>년 (연간, 선택)</th><th style="text-align:left;font-weight:400;">전년 금액을 넣으면 보고서에서 <b>전년 대비 증빙 구성</b>(카드·현금영수증 감소 등)을 비교합니다 <span style="color:var(--sub);">(보고서 포함 여부는 하단 「보고서 출력 항목」)</span></th></tr>
       <tr><th colspan="4" class="ev-grp">매입 증빙</th></tr>
       <tr><td class="ev-l">세금계산서</td><td><input type="text" inputmode="decimal" class="money-input" id="evTaxInv" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evTaxInv_py" value="0"></td><td class="ev-n" id="evNoteTax">전자·종이 매입세금계산서 공급가액</td></tr>
       <tr><td class="ev-l">계산서</td><td><input type="text" inputmode="decimal" class="money-input" id="evInv" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evInv_py" value="0"></td><td class="ev-n">면세 매입계산서</td></tr>
@@ -1095,13 +1112,21 @@ table.emp-table td.dim{color:#bbb;}
     </div>
   </div>
 
+  <div class="print-opts no-print">
+    <div class="po-title">🖨 보고서 출력 항목 <span>체크한 항목만 보고서(PDF)에 들어갑니다</span></div>
+    <div class="po-grid">
+      <label><input type="checkbox" id="showPct" checked> 손익 비교표 매출 대비 % 표시</label>
+      <label><input type="checkbox" id="incEstimateDetail" checked> 연간 추정 손익 산출 내역 표</label>
+      <label><input type="checkbox" id="siteRateOn" checked> 2-1 사업장별 소득률·증빙 없는 경비</label>
+      <label><input type="checkbox" id="empOn" checked> 상시근로자 현황 (엑셀 올린 경우)</label>
+      <label><input type="checkbox" id="stepSaveOn" checked> 경비 1천만원 단위 실질 절세표</label>
+      <label><input type="checkbox" id="plReviewOn" checked> 손익계산서 검토 항목 (인건비·접대비 등)</label>
+      <label><input type="checkbox" id="evCmpOn" checked> 증빙 구성 — 전년 비교</label>
+      <label><input type="checkbox" id="alphaTblOn" checked> α 제외 실제 소득률 표</label>
+      <label><input type="checkbox" id="showLoan" checked> 대출·사회보험료 안내</label>
+    </div>
+  </div>
   <div class="actions no-print">
-    <label style="display:flex;align-items:center;gap:6px;color:var(--ink);font-size:12.5px;margin:0 auto 0 0;">
-      <input type="checkbox" id="showPct" style="width:auto;" checked> 보고서 손익 비교표에 매출 대비 비율 열 표시
-    </label>
-    <label style="display:flex;align-items:center;gap:6px;color:var(--ink);font-size:12.5px;margin:0;">
-      <input type="checkbox" id="showLoan" style="width:auto;" checked> 대출·사회보험료 안내 포함
-    </label>
     <label style="display:flex;align-items:center;gap:6px;color:var(--ink);font-size:12.5px;margin:0;">
       대출 예정 시기
       <select id="loanTiming" style="width:auto;padding:5px 8px;font-size:12.5px;">
@@ -2049,10 +2074,7 @@ function renderAdjPanel(){
     </table>
     </div>
     <div class="actions" style="margin-top:12px;align-items:center;">
-      <label style="display:flex;align-items:center;gap:6px;color:var(--ink);font-size:12.5px;margin:0 auto 0 0;">
-        <input type="checkbox" id="incEstimateDetail" style="width:auto;" ${state.incEstimateDetail!==false?'checked':''}
-          onchange="state.incEstimateDetail=this.checked; renderAll();"> 보고서에 "연간 추정 손익 산출 내역" 표 포함
-      </label>
+      <span style="color:var(--sub);font-size:12px;margin:0 auto 0 0;">"연간 추정 손익 산출 내역" 표 포함 여부는 하단 「보고서 출력 항목」에서 선택</span>
       <button type="button" class="btn-primary" onclick="confirmYearEnd()">✔ ${N}년 연간 추정 손익 확정</button>
     </div>
   `;
@@ -2758,6 +2780,7 @@ function renderSiteRate(sc){
   const multi = state.extraBiz.length > 0;
   if (live) live.innerHTML = `<div class="sub-extra-title">사업장별 소득률 · 증빙 없는 경비 (실시간)</div>` + siteRateTable(sc, true);
   const sec = document.getElementById('repSiteRate'); if (!sec) return;
+  if (!(document.getElementById('siteRateOn')||{checked:true}).checked){ sec.style.display='none'; return; } sec.style.display='';
   const {N} = getYears();
   const d = siteRateData(sc);
   const t1 = d.total.cols[0];
@@ -2876,6 +2899,110 @@ function handleCardFiles(files, sfx){
     rd.readAsArrayBuffer(f);
   });
 }
+/* ===== 과거 연도 종합소득세 신고서 PDF 인식 (pdf.js) =====
+   '과세표준확정신고 및 납부계산서'의 세액 계산 표에서 행 이름 뒤 숫자(종합소득세·지방소득세·농어촌특별세 순)를 읽는다.
+   인식 결과를 먼저 보여 주고 [채우기]를 눌러야 입력칸에 들어간다. */
+const PDFJS_URLS = ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js','https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js'];
+function loadPdfJs(){
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise((res, rej)=>{
+    let i = 0;
+    const next = ()=>{ if (i>=PDFJS_URLS.length) return rej(new Error('PDF 라이브러리를 불러오지 못했습니다'));
+      const u = PDFJS_URLS[i++]; const sc = document.createElement('script'); sc.src = u;
+      sc.onload = ()=>{ const L = window.pdfjsLib || window['pdfjs-dist/build/pdf']; if (!L) return next(); L.GlobalWorkerOptions.workerSrc = u.replace('pdf.min.js','pdf.worker.min.js'); window.pdfjsLib = L; res(L); };
+      sc.onerror = next; document.head.appendChild(sc); };
+    next();
+  });
+}
+async function pdfLines(buf){
+  const L = await loadPdfJs();
+  const doc = await L.getDocument({ data: buf }).promise;
+  const lines = [];
+  for (let p=1; p<=doc.numPages; p++){
+    const tc = await (await doc.getPage(p)).getTextContent();
+    const rows = [];
+    tc.items.forEach(it=>{ const t = (it.str||'').trim(); if (!t) return; const y = it.transform[5], x = it.transform[4];
+      let row = rows.find(r=> Math.abs(r.y - y) < 3); if (!row){ row = { y, items:[] }; rows.push(row); } row.items.push({ x, t, w: it.width||0, h: Math.abs(it.transform[0])||8 }); });
+    // 글자 단위로 쪼개진 PDF 대응: 앞 글자 끝과 다음 글자 시작의 간격이 좁으면 붙이고, 넓으면 띄어 쓴다
+    rows.sort((a,b)=> b.y - a.y).forEach(r=>{ const it = r.items.sort((a,b)=> a.x - b.x); let out = '';
+      it.forEach((c,i)=>{ if (i){ const p = it[i-1]; out += (c.x - (p.x + p.w) > Math.max(p.h, c.h) * 0.6) ? ' ' : ''; } out += c.t; });
+      lines.push(out.replace(/(\d)\s*,\s*(?=\d{3}\b)/g, '$1,')); });
+  }
+  return lines;
+}
+function parseTaxReturn(lines){
+  const norm = t=> t.replace(/\s+/g,'');
+  const nums = t=> (t.match(/-?[\d,]+/g)||[]).filter(x=> /,/.test(x) || x.replace('-','').length>=4 || x==='0').map(x=> Number(x.replace(/,/g,'')));
+  // 행 이름 뒤에 오는 숫자만 읽는다(한 줄에 여러 항목이 있는 경우 대비)
+  const tight = l=> l.replace(/([가-힣()ㆍ·])\s+(?=[가-힣()ㆍ·])/g, '$1');
+  const find = (re, not)=>{ for (const l of lines){ const t = tight(l), n = norm(l); if (re.test(n) && !(not && not.test(n))){ const m = t.match(re); const rest = m ? t.slice(m.index + m[0].length) : t; const v = nums(rest); if (v.length) return { line:l, v }; } } return null; };
+  const all = lines.join(' ');
+  const ym = all.match(/(20\d{2})\s*년\s*귀속/) || all.match(/귀속\s*연도\s*(20\d{2})/) || all.match(/(20\d{2})\s*귀속/);
+  const g = (re, not)=> find(re, not);
+  const f = {
+    year: ym ? Number(ym[1]) : null,
+    income: g(/종합소득금액/), ded: g(/^.{0,4}소득공제/, /종합소득금액/), base: g(/과세표준/, /확정신고/), calc: g(/산출세액/),
+    red: g(/세액감면/), cr: g(/세액공제/, /세액감면/), dec: g(/결정세액/), pen: g(/가산세/), prepaid: g(/기납부세액/), pay: g(/납부\(?환급\)?할총세액|납부할총세액/),
+    mid: g(/중간예납세액/), biz: g(/사업소득금액|사업소득.*소득금액/), sales: g(/총수입금액/)
+  };
+  const v = (k,i)=> f[k] && f[k].v.length>i ? f[k].v[i] : null;
+  return {
+    year: f.year,
+    income: v('income',0), deduction: v('ded',0), taxBase: v('base',0), calcTax: v('calc',0), reduction: v('red',0), credit: v('cr',0),
+    decided: v('dec',0), localDecided: v('dec',1), ruralDecided: v('dec',2),
+    penalty: v('pen',0), penaltyLocal: v('pen',1), prepaid: v('prepaid',0), prepaidLocal: v('prepaid',1), midterm: v('mid',0),
+    payable: v('pay',0), biz: v('biz',0), sales: v('sales',0), lines: f
+  };
+}
+async function handleTaxPdf(file, k){
+  if (!file) return;
+  const box = document.getElementById('pastPdfResult');
+  const {N1} = getYears(); const yrWant = k===1 ? N1 : N1-1;
+  try {
+    const lines = await pdfLines(new Uint8Array(await file.arrayBuffer()));
+    if (!lines.length || lines.join('').replace(/\s/g,'').length < 50){ alert('PDF에서 글자를 읽지 못했습니다(스캔본일 수 있음). 직접 입력해 주세요.'); return; }
+    window.__taxPdfLines = lines;   // 인식 문제 확인용
+    const r = parseTaxReturn(lines);
+    if (r.year && r.year !== yrWant && confirm(`PDF 귀속연도는 ${r.year}년입니다. ${r.year}년 칸(${r.year===N1?'N-1':(r.year===N1-1?'N-2':'해당 없음')})으로 넣을까요?`)){
+      if (r.year===N1) k = 1; else if (r.year===N1-1) k = 2;
+    }
+    state.pastPdf = state.pastPdf || {}; state.pastPdf[k] = { ...r, lines:undefined, file:file.name };
+    renderPastPdf();
+  } catch(e){ alert('신고서 PDF를 읽지 못했습니다: ' + e.message); }
+}
+const PAST_PDF_ROWS = [['sales','총수입금액(매출)'],['biz','사업소득금액'],['income','종합소득금액'],['deduction','소득공제 합계'],['taxBase','과세표준'],['calcTax','산출세액'],['reduction','세액감면'],['credit','세액공제'],['decided','결정세액(종합소득세)'],['penalty','가산세'],['midterm','중간예납세액'],['prepaid','기납부세액 합계'],['payable','납부(환급)할 총세액'],['localDecided','지방소득세 결정세액'],['penaltyLocal','지방소득세 가산세'],['prepaidLocal','지방소득세 기납부'],['ruralDecided','농어촌특별세']];
+function renderPastPdf(){
+  const box = document.getElementById('pastPdfResult'); if (!box) return;
+  const P = state.pastPdf || {}; const {N1} = getYears();
+  const ks = [2,1].filter(k=> P[k]);
+  if (!ks.length){ box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="pdf-res"><b>인식한 값</b> <span style="color:var(--sub);">— 칸을 고친 뒤 [채우기]를 누르면 위·아래 입력칸(STEP 1 과거 신고 결과, STEP 4 과거 칸)에 들어갑니다. 비어 있는 항목은 인식하지 못한 것이니 직접 입력하세요.</span>
+    <table><tr><th>항목</th>${ks.map(k=> `<th>${k===1?N1:N1-1}년<br><small style="font-weight:400;color:var(--sub);">${esc(P[k].file||'')}${P[k].year?' · '+P[k].year+'년 귀속':''}</small></th>`).join('')}</tr>
+    ${PAST_PDF_ROWS.map(([key,lab])=> `<tr><td>${lab}</td>${ks.map(k=> `<td><input type="text" inputmode="decimal" class="money-input" style="width:130px;text-align:right;" value="${P[k][key]!=null?fmtMoney(P[k][key]):''}" onchange="state.pastPdf[${k}]['${key}']=this.value===''?null:unfmtMoney(this.value)"></td>`).join('')}</tr>`).join('')}
+    <tr><td></td>${ks.map(k=> `<td><button type="button" class="small-btn" onclick="fillPastFromPdf(${k})">${k===1?N1:N1-1}년 칸에 채우기</button></td>`).join('')}</tr></table></div>`;
+}
+function fillPastFromPdf(k){
+  const r = (state.pastPdf||{})[k]; if (!r) return;
+  const sfx = k===1 ? '_py' : '_py2';
+  const set = (id, v)=>{ const el = document.getElementById(id); if (el && v!=null && !isNaN(v)) el.value = fmtMoney(v); };
+  const z = id=>{ const el = document.getElementById(id); if (el) el.value = '0'; };
+  // STEP 1 과거 신고 결과
+  if (r.sales) set('pastSales'+k, r.sales);
+  const biz = r.biz!=null ? r.biz : r.income;
+  set('pastIncome'+k, biz);
+  if (r.income!=null && r.biz!=null) set('pastOther'+k, Math.max(r.income - r.biz, 0));
+  set('pastTax'+k, r.decided); set('pastRural'+k, r.ruralDecided || 0);
+  // STEP 4 과거 칸: 소득공제는 합계를 '소득공제(인적공제 등)'에, 세액감면+세액공제는 '기타 세액공제'에 모아 넣는다(합계 일치)
+  set('comboDeduction'+sfx, r.deduction); ['pensionContrib','yellowUmbrella','otherDeduction'].forEach(id=> z(id+sfx));
+  CREDIT_FIELDS.forEach(([id])=> z(id+sfx)); ['empCredit','empCreditCarry','crSocial'].forEach(id=> z(id+sfx));
+  set('otherCredit'+sfx, (r.reduction||0) + (r.credit||0));
+  set('taxBaseIn'+sfx, r.taxBase); set('calcTaxIn'+sfx, r.calcTax); set('localIn'+sfx, r.localDecided);
+  set('penalty'+sfx, r.penalty||0); set('penaltyLocal'+sfx, r.penaltyLocal||0);
+  const mid = r.midterm||0; set('midterm'+sfx, mid); set('withhold'+sfx, Math.max((r.prepaid||0) - mid, 0)); set('withholdLocal'+sfx, r.prepaidLocal||0);
+  renderAll();
+  alert(`${k===1?getYears().N1:getYears().N1-1}년 신고서 값을 채웠습니다. 소득공제는 합계로, 세액감면·공제는 '기타 세액공제'에 합쳐 넣었습니다 — 항목별로 나누려면 직접 고치세요.`);
+}
+document.querySelectorAll('input[name="pastMode"]').forEach(el=> el.addEventListener('change', ()=>{ document.getElementById('pastPdfPanel').style.display = document.querySelector('input[name="pastMode"]:checked').value==='pdf' ? '' : 'none'; }));
 function handleEmpFile(file){
   if (!file) return;
   if (typeof XLSX === 'undefined'){ alert('엑셀 라이브러리를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.'); return; }
@@ -2909,7 +3036,7 @@ function empCardInit(){
 }
 function renderEmpReport(){
   const sec = document.getElementById('repEmp'); if (!sec) return;
-  if (!state.emp || !state.emp.rows.length){ sec.style.display='none'; sec.innerHTML=''; return; }
+  if (!state.emp || !state.emp.rows.length || !(document.getElementById('empOn')||{checked:true}).checked){ sec.style.display='none'; sec.innerHTML=''; return; }
   sec.style.display='';
   const {N} = getYears();
   const rows = state.emp.rows.slice(0, 5);
@@ -4161,7 +4288,7 @@ function renderPLReview(sc){
   const box = document.getElementById('plReview');
   if (!box) return;
   const {N} = getYears();
-  if (!hasAdjDetail(N)){ const ev = evidenceReviewHTML(sc); box.innerHTML = ev ? `<div class="plr-wrap"><div class="plr-title">📝 ${N}년 증빙별 경비 현황</div><div class="plr-grid">${ev}</div></div>` : ''; return; }
+  if (!hasAdjDetail(N) || !(document.getElementById('plReviewOn')||{checked:true}).checked){ /* 검토 항목을 빼면 ⑦ 증빙 구성만 남긴다 */ const ev = evidenceReviewHTML(sc); box.innerHTML = ev ? `<div class="plr-wrap"><div class="plr-title">📝 ${N}년 증빙별 경비 현황</div><div class="plr-grid">${ev}</div></div>` : ''; return; }
   const mult = adjMult();
   const s1 = sc[0].s;
   const sales = s1.sales;
@@ -4350,7 +4477,7 @@ function renderReport(sc){
   renderSmeCard(sc);
 
   const detailSec = document.getElementById('repEstimateSection');
-  const detailHtml = (state.incEstimateDetail!==false) ? buildEstimateDetail() : '';
+  const detailHtml = (document.getElementById('incEstimateDetail')||{checked:true}).checked ? buildEstimateDetail() : '';
   detailSec.style.display = detailHtml ? '' : 'none';
   setTableWithCaption('estimateTable', detailHtml, 4);
   renderPLReview(sc);
@@ -4442,6 +4569,7 @@ function stepSaveRows(){
 }
 function renderStepSave(s1, hasSavings){
   const sec = document.getElementById('repStepSave'); if (!sec) return;
+  if (!(document.getElementById('stepSaveOn')||{checked:true}).checked){ sec.style.display='none'; return; }
   if (CLOSING){ sec.style.display='none'; return; }
   sec.style.display='';
   const rows = stepSaveRows(), r0 = rows[0];
@@ -4495,7 +4623,8 @@ function renderStepSave(s1, hasSavings){
  .forEach(id=> document.getElementById(id).addEventListener('input', renderAll));
 document.querySelectorAll('[id$="_py"],[id$="_py2"]').forEach(el=> el.addEventListener('input', renderAll));
 document.getElementById('openDate').addEventListener('change', renderAll);
-['redKind','startupRate','insMode','insPension','evCmpOn','alphaTblOn'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
+document.getElementById('incEstimateDetail').addEventListener('change', e=>{ state.incEstimateDetail = e.target.checked; renderAll(); });
+['redKind','startupRate','insMode','insPension','evCmpOn','alphaTblOn','siteRateOn','empOn','stepSaveOn','plReviewOn'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
 document.getElementById('otherIncomeSeparate').addEventListener('change', renderAll);
 document.getElementById('otherExpAuto').addEventListener('change', renderAll);
 document.getElementById('minTaxOn').addEventListener('change', renderAll);
@@ -4705,6 +4834,7 @@ function loadWork(data){
   state.adj = st.adj || {};
   state.confirmed = st.confirmed || {};
   state.incEstimateDetail = st.incEstimateDetail !== false;
+  { const c = document.getElementById('incEstimateDetail'); if (c) c.checked = state.incEstimateDetail; }
   state.showPct = st.showPct !== false;
   state.laborMap = st.laborMap || {};
   state.emp = st.emp || null; if (typeof renderEmpSlot==='function') renderEmpSlot();
