@@ -4880,12 +4880,20 @@ function renderPLReview(sc){
   const car = sum(it=> nm(it, ['차량']));
   // 4. 고정비 / 변동비
   const cogs = sectionTotal(N, 'Ⅱ. 매출원가', mult);
-  const fixed = sum(it=> plrClassify(it.name)==='fixed');
-  const variableSga = sum(it=> plrClassify(it.name)==='variable');
-  const other = sum(it=> plrClassify(it.name)==='other');
-  const variable = cogs + variableSga;
+  // 3.3% 인건비가 지급수수료·외주용역 등 계정에 섞여 있으면(원천세 신고액으로 인건비에 이미 보완) 그 계정에서 빼서 이중 계산 방지
+  const freeMixed = (freeExtra > 0 && freeHome) ? Math.min(freeExtra, freeHome.amt) : 0;
+  const sumC = cls=> items.filter(it=> plrClassify(it.name)===cls).reduce((a,it)=> a + it.amt - (it===freeHome ? freeMixed : 0), 0);
+  const fixed = sumC('fixed');
+  const variableSga = sumC('variable');
+  const other = sumC('other');
+  // 인건비: 급여·퇴직·복리후생·4대보험 = 고정비, 일용직·3.3% 사업소득(건별·시간제 지급 — 매출에 따라 늘고 줆) = 변동비
+  // 3.3% 보완분은 손익계산서 계정(지급수수료 등)에 실제로 섞여 있는 만큼만 옮김 — 손익계산서 총비용을 넘지 않도록
+  const laborVar = daily + free + freeMixed;
+  const laborFix = salary + retire + welfare + insur;
+  const variable = cogs + variableSga + laborVar;
+  const fixedAll = fixed + laborFix;
   const vRatio = sales>0 ? variable/sales : 0;
-  const bep = (1 - vRatio) > 0 ? (fixed + laborAll) / (1 - vRatio) : null;
+  const bep = (1 - vRatio) > 0 ? fixedAll / (1 - vRatio) : null;
   // 5. 개인적 사용 의심 과목
   const personal = find(it=> nm(it, ['임시계정','가지급','개인','대표자']));
 
@@ -4921,15 +4929,15 @@ function renderPLReview(sc){
         <div class="plr-q"><b>차량을 업무에 얼마나 쓰시나요?</b> 운행기록부를 쓰고 계신지, 가족 차량 비용이 들어가 있지는 않은지 확인해 주세요.</div>
       </div>
       <div class="plr-item full">
-        <div class="plr-h"><span>⑤ 고정비 · 변동비 구조</span><span class="amt">고정비 ${won(fixed+laborAll)}원 / 변동비 ${won(variable)}원</span></div>
+        <div class="plr-h"><span>⑤ 고정비 · 변동비 구조</span><span class="amt">고정비 ${won(fixedAll)}원 / 변동비 ${won(variable)}원</span></div>
         <table class="plr-tbl">
           <tr><th>구분</th><th style="text-align:right;">연간 추정</th><th style="text-align:right;">매출 대비</th><th>내용</th></tr>
-          <tr><td>고정비(매출과 무관하게 나가는 비용)</td><td>${won(fixed+laborAll)}</td><td>${pct(fixed+laborAll,sales)}</td><td style="text-align:left;color:var(--sub);">인건비·복리후생·4대보험 ${won(laborAll)} + 임차료·감가상각·보험·통신·세금과공과 등 ${won(fixed)}</td></tr>
-          <tr><td>변동비(매출에 비례해 나가는 비용)</td><td>${won(variable)}</td><td>${pct(variable,sales)}</td><td style="text-align:left;color:var(--sub);">매출원가 ${won(cogs)} + 소모품·광고·접대·여비·차량·수수료 등 ${won(variableSga)}</td></tr>
+          <tr><td>고정비(매출과 무관하게 나가는 비용)</td><td>${won(fixedAll)}</td><td>${pct(fixedAll,sales)}</td><td style="text-align:left;color:var(--sub);">급여·퇴직급여·복리후생·4대보험 ${won(laborFix)} + 임차료·감가상각·보험·통신·세금과공과 등 ${won(fixed)}</td></tr>
+          <tr><td>변동비(매출에 비례해 나가는 비용)</td><td>${won(variable)}</td><td>${pct(variable,sales)}</td><td style="text-align:left;color:var(--sub);">매출원가 ${won(cogs)} + 일용직·3.3% 인건비 ${won(laborVar)} + 소모품·광고·접대·여비·차량·수수료 등 ${won(variableSga)}${freeMixed ? ` <small>(지급수수료 등에 섞인 3.3% 인건비 ${won(freeMixed)}는 인건비로 옮겨 한 번만 계산)</small>` : ''}</td></tr>
           ${other?`<tr><td>기타(분류 보류)</td><td>${won(other)}</td><td>${pct(other,sales)}</td><td style="text-align:left;color:var(--sub);">${find(it=> plrClassify(it.name)==='other').map(it=> esc(it.name)).join(', ')}</td></tr>`:''}
           <tr class="sum"><td>손익분기 매출(고정비 ÷ (1 − 변동비율))</td><td>${bep!==null?won(bep):'-'}</td><td>${bep!==null && sales>0 ? '현재 매출의 '+(bep/sales*100).toFixed(0)+'%' : '-'}</td><td style="text-align:left;color:var(--sub);">${bep!==null && sales>0 ? (bep<sales ? '매출이 손익분기점을 넘어 고정비 부담은 감당되고 있습니다' : '매출이 손익분기점에 미달해 고정비 구조 점검이 필요합니다') : ''}</td></tr>
         </table>
-        <div class="plr-q"><b>매출이 줄어도 계속 나가는 고정비가 매출의 ${pct(fixed+laborAll,sales)}입니다.</b> 임차료·인건비·리스 등 고정비 중 조정 여지가 있는 항목이 있을까요? 변동비 중 단가 협상이 가능한 매입처는 없을까요?</div>
+        <div class="plr-q"><b>매출이 줄어도 계속 나가는 고정비가 매출의 ${pct(fixedAll,sales)}입니다.</b> 임차료·인건비·리스 등 고정비 중 조정 여지가 있는 항목이 있을까요? 변동비 중 단가 협상이 가능한 매입처는 없을까요?</div>
       </div>
       ${personal.length ? `<div class="plr-item full">
         <div class="plr-h"><span>⑥ 개인적 사용 가능성 과목</span><span class="amt">${won(personal.reduce((a,b)=>a+b.amt,0))}원</span></div>
