@@ -426,6 +426,7 @@ table.rep-table.yearcmp th{white-space:nowrap;font-size:11.5px;padding:8px 6px;}
 table.rep-table.yearcmp td:nth-child(n+5){font-size:11.5px;white-space:nowrap;}
 table.rep-table.wide td.v{text-align:right;vertical-align:top;}
 table.rep-table.wide .pc{display:block;font-size:.76em;color:#8A909A;font-weight:400;line-height:1.1;}
+#estimateTable .pc{display:block;font-size:.76em;color:#8A909A;font-weight:400;line-height:1.1;}
 table.rep-table.wide .z{color:#B8BEC8;}
 table.rep-table.wide th.g-past{background:#3b4f66;}
 table.rep-table.wide th.g-act{background:#2a5d7a;}
@@ -3391,15 +3392,18 @@ function buildEstimateDetail(){
   const mult = adjMult();
   const baseMonths = num('baseMonths') || 12;
   const sum = adjSummary(N);
-  const sec = (section)=> `<tr class="strong"><td>${section}</td><td>${won(sectionActual(N,section))}</td>
-      <td>${won(sectionDelta(N,section,mult))}</td><td>${won(sectionTotal(N,section,mult))}</td><td class="memo"></td></tr>` +
+  const sA = sectionActual(N,'Ⅰ. 매출액'), sF = sectionTotal(N,'Ⅰ. 매출액',mult);   // 매출 대비 %
+  const pa = v=> sA ? `<span class="pc">${(v/sA*100).toFixed(1)}%</span>` : '';
+  const pf = v=> sF ? `<span class="pc">${(v/sF*100).toFixed(1)}%</span>` : '';
+  const sec = (section)=> `<tr class="strong"><td>${section}</td><td>${won(sectionActual(N,section))}${pa(sectionActual(N,section))}</td>
+      <td>${won(sectionDelta(N,section,mult))}</td><td>${won(sectionTotal(N,section,mult))}${pf(sectionTotal(N,section,mult))}</td><td class="memo"></td></tr>` +
     adjItems(N, section).filter(it=> (Number(it.cur)||0) || lineFinal(it,mult)).map(it=>{
       const fin = lineFinal(it, mult);
       const diff = fin - (Number(it.cur)||0);
       const memo = methodLabel(it) + (it.sign<0 ? ' · 차감항목' : '') + (it.memo ? ' · '+it.memo : '');
-      return `<tr class="item"><td>${esc(it.name)}</td><td>${won(it.cur)}</td><td>${diff ? won(diff) : ''}</td><td>${won(fin)}</td><td class="memo">${esc(memo)}</td></tr>`;
+      return `<tr class="item"><td>${esc(it.name)}</td><td>${won(it.cur)}${pa(Number(it.cur)||0)}</td><td>${diff ? won(diff) : ''}</td><td>${won(fin)}${pf(fin)}</td><td class="memo">${esc(memo)}</td></tr>`;
     }).join('');
-  const calc = (label, a, f)=> `<tr class="sub"><td>${label}</td><td>${won(a)}</td><td>${won(f-a)}</td><td>${won(f)}</td><td class="memo"></td></tr>`;
+  const calc = (label, a, f)=> `<tr class="sub"><td>${label}</td><td>${won(a)}${pa(a)}</td><td>${won(f-a)}</td><td>${won(f)}${pf(f)}</td><td class="memo"></td></tr>`;
   return `<tr><th>과목</th><th>실적 (${N}.1.1~${baseMonths}월 말)</th><th>수정·가감</th><th>연간 추정 (${N}.1.1~12.31)</th><th style="text-align:left;">비고</th></tr>
     ${sec('Ⅰ. 매출액')}${sec('Ⅱ. 매출원가')}${calc('Ⅲ. 매출총이익', sum.actual.gross, sum.final.gross)}
     ${sec('Ⅳ. 판매비와 관리비')}${calc('Ⅴ. 영업이익', sum.actual.op, sum.final.op)}
