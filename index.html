@@ -3439,6 +3439,7 @@ function buildPrevYear(src){
     margin: (sales>0 && biz!==null) ? (biz/sales*100).toFixed(1)+'%' : null,
     rate: (nat!==null && income>0) ? ((nat+local+rural)/income*100).toFixed(1)+'%' : null };
   PY_IDS.forEach(id=> o[id] = py(id));
+  if (o.total!=null) o.total += o.penalty||0;   // 총부담세액에 가산세 포함(당해 계산과 같은 기준)
   // 노란우산: 전년 사업소득금액 기준 구간 한도 적용 (사업소득금액 미입력 시 납입액 그대로)
   const yu = biz!==null ? yellowUmbrellaDeduction(o.yellowUmbrella, biz, 0) : { deduction:o.yellowUmbrella, limit:null };
   o.dedYellow = yu.deduction; o.yuLimit = yu.limit;
@@ -3448,7 +3449,7 @@ function buildPrevYear(src){
   o.calcTax = o.taxBase!==null ? nationalIncomeTax(o.taxBase) : null;
   o.rate55 = o.taxBase!==null ? marginalRateFor(o.taxBase) : null;
   o.crTotal = ['crChild','crBook','crStd','empCredit','empCreditCarry','crDiligent','crSocial','crMedical','crEdu','crPension','otherCredit'].reduce((a,id)=> a+o[id], 0);
-  o.payable = nat!==null ? nat - o.midterm - o.withhold : null;
+  o.payable = nat!==null ? nat + (o.penalty||0) - o.midterm - o.withhold : null;   // 결정세액 + 가산세 − 기납부
   o.netPayable = (o.total!==null) ? o.total - o.midterm - o.withhold - o.withholdLocal : null;
   return o;
 }
@@ -3536,11 +3537,15 @@ function buildTaxTable(sc, pvOverride){
   }
   if (any(s=> s.empCarryNext)) h += row('', '다음 연도 이월 세액공제(통합고용·사회보험료)', s=> won(s.empCarryNext), '당기 미공제분');
   h += row('', '세액감면·공제 적용액 합계', s=> won(s.totalCredit), pv ? `${pv.year}년은 입력한 세액공제 합계(감면 제외)` : '', pv&&pv.crTotal);
-  if (any(s=> s.penalty, pv&&pv.penalty)) h += row('', '가산세·추가납부세액', s=> won(s.penalty), '', pv&&pv.penalty);
-  h += row('strong', '결정세액(종합소득세)', s=> won(s.decided), pv ? `${pv.year}년은 신고서의 결정세액 입력값` : '', pv&&pv.nat);
-  if (any(s=> s.midterm, pv&&pv.midterm)) h += row('', '중간예납세액', s=> won(s.midterm), '', pv&&pv.midterm);
-  if (any(s=> s.withhold, pv&&pv.withhold)) h += row('', '기납부(원천징수)세액', s=> won(s.withhold), '', pv&&pv.withhold);
-  h += row('', '국세 납부할 세액', s=> won(s.decided - s.midterm - s.withhold), '', pv&&pv.payable);
+  h += row('strong', '결정세액(종합소득세)', s=> won(s.decided - s.penalty), pv ? `${pv.year}년은 신고서의 결정세액 입력값` : '', pv&&pv.nat);
+  const hasPen = any(s=> s.penalty, pv&&pv.penalty);
+  if (hasPen){
+    h += row('', '(+) 가산세·추가납부세액', s=> won(s.penalty), '', pv&&pv.penalty);
+    h += row('strong', '합계 (결정세액 + 가산세)', s=> won(s.decided), '', pv&&pv.nat!=null ? won(pv.nat + (pv.penalty||0)) : null);
+  }
+  if (any(s=> s.midterm, pv&&pv.midterm)) h += row('', '(−) 중간예납세액', s=> won(s.midterm), '', pv&&pv.midterm);
+  if (any(s=> s.withhold, pv&&pv.withhold)) h += row('', '(−) 기납부(원천징수)세액', s=> won(s.withhold), '', pv&&pv.withhold);
+  h += row('strong', '납부할 총세액 (국세)', s=> won(s.decided - s.midterm - s.withhold), (hasPen?'합계':'결정세액') + ' − 중간예납 − 원천징수', pv&&pv.payable);
   h += row('', '개인지방소득세', s=> won(s.localDecided), '결정세액의 10%', pv&&pv.local);
   if (any(s=> s.withholdLocal, pv&&pv.withholdLocal)) h += row('', '지방소득세 기납부세액', s=> won(s.withholdLocal), '', pv&&pv.withholdLocal);
   if (any(s=> s.ruralTax) || (pv&&pv.rural)) h += row('', '농어촌특별세', s=> won(s.ruralTax), '통합고용 공제액의 20%', pv&&(pv.rural||null));
@@ -4985,12 +4990,13 @@ function xlBuildTax(ws, ctx, who){
     { k:'carryNext', label:'다음 연도 이월 세액공제', f:(c,R)=> `${R('carryPool')}-${R('poolUsed')}`, v:s=> s.empCarryNext, detail:true },
     { k:'totalCredit', label:'세액감면·공제 적용액 합계', f:(c,R)=> `${R('reduction')}+${R('otherCr')}+${R('poolUsed')}`, v:s=> s.totalCredit, st:'b', pv:'f',
       pvF:(R)=> CREDIT_FIELDS.map(([id])=> R('cr_'+id)).concat([R('cr_emp'),R('cr_empC'),R('cr_soc')]).join('+'), note: pv?`${N1}년은 입력한 세액공제 합계(감면 제외)`:'' },
-    { k:'penalty', label:'가산세·추가납부세액', f:()=> I('penalty'), v:s=> s.penalty, pv:'in', pvV:pv&&pv.penalty },
-    { k:'decided', label:'결정세액 (종합소득세)', f:(c,R)=> `${R('calcTax')}-${R('totalCredit')}+${R('penalty')}`, v:s=> s.decided, st:'tot', pv:'in', pvV:pv&&pv.nat, note: pv?`${N1}년은 신고서 결정세액`:'' },
-    { k:'midterm', label:'중간예납세액', f:()=> I('midterm'), v:s=> s.midterm, pv:'in', pvV:pv&&pv.midterm },
-    { k:'withhold', label:'기납부(원천징수)세액', f:()=> I('withhold'), v:s=> s.withhold, pv:'in', pvV:pv&&pv.withhold },
-    { k:'natPay', label:'국세 납부할 세액', f:(c,R)=> `${R('decided')}-${R('midterm')}-${R('withhold')}`, v:s=> s.decided - s.midterm - s.withhold, pv:'f', pvF:(R)=> `${R('decided')}-${R('midterm')}-${R('withhold')}` },
-    { k:'local', label:'개인지방소득세', f:(c,R)=> `(${R('calcTax')}-${R('totalCredit')})*0.1`, v:s=> s.localDecided, pv:'f', pvF:(R)=> `ROUNDDOWN(${R('decided')}*0.1,-1)`, note:'결정세액의 10%' },
+    { k:'decBase', label:'결정세액 (종합소득세)', f:(c,R)=> `${R('calcTax')}-${R('totalCredit')}`, v:s=> s.decided - s.penalty, st:'tot', pv:'in', pvV:pv&&pv.nat, note: pv?`${N1}년은 신고서 결정세액`:'' },
+    { k:'penalty', label:'(+) 가산세·추가납부세액', f:()=> I('penalty'), v:s=> s.penalty, pv:'in', pvV:pv&&pv.penalty },
+    { k:'decided', label:'합계 (결정세액 + 가산세)', f:(c,R)=> `${R('decBase')}+${R('penalty')}`, v:s=> s.decided, st:'b', pv:'f', pvF:(R)=> `${R('decBase')}+${R('penalty')}` },
+    { k:'midterm', label:'(−) 중간예납세액', f:()=> I('midterm'), v:s=> s.midterm, pv:'in', pvV:pv&&pv.midterm },
+    { k:'withhold', label:'(−) 기납부(원천징수)세액', f:()=> I('withhold'), v:s=> s.withhold, pv:'in', pvV:pv&&pv.withhold },
+    { k:'natPay', label:'납부할 총세액 (국세)', f:(c,R)=> `${R('decided')}-${R('midterm')}-${R('withhold')}`, v:s=> s.decided - s.midterm - s.withhold, pv:'f', pvF:(R)=> `${R('decided')}-${R('midterm')}-${R('withhold')}` },
+    { k:'local', label:'개인지방소득세', f:(c,R)=> `(${R('calcTax')}-${R('totalCredit')})*0.1`, v:s=> s.localDecided, pv:'f', pvF:(R)=> `ROUNDDOWN(${R('decBase')}*0.1,-1)`, note:'결정세액의 10%' },
     { k:'withholdLocal', label:'지방소득세 기납부세액', f:()=> I('withholdLocal'), v:s=> s.withholdLocal, pv:'in', pvV:pv&&pv.withholdLocal },
     { k:'rural', label:'농어촌특별세', f:(c,R)=> `${R('empUsed')}*0.2`, v:s=> s.ruralTax, pv:'in', pvV:pv&&pv.rural, note:'통합고용 공제 적용액의 20%' },
     { k:'totalBurden', label:'총부담세액', f:(c,R)=> `${R('decided')}+${R('local')}+${R('rural')}`, v:s=> s.totalBurden, st:'tot', pv:'f', pvF:(R)=> `${R('decided')}+${R('local')}+${R('rural')}`, note:'소득세 + 지방소득세 + 농특세' },
