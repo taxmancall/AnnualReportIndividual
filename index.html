@@ -668,6 +668,9 @@ table.emp-table td.dim{color:#bbb;}
 .ev-list tr.ev-diff td{background:#FFF7E6;}
 .ev-list .ev-head th{font-size:11.5px;color:var(--sub);font-weight:600;background:none;} .print-opts{border:1px solid #d8cfb8;border-radius:10px;background:#FFFDF7;padding:10px 14px;margin:14px 0 6px;} .print-opts .po-title{font-weight:700;color:var(--navy);font-size:13px;margin-bottom:6px;} .print-opts .po-title span{font-weight:400;color:var(--sub);font-size:11.5px;margin-left:6px;} .print-opts .po-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 14px;} .print-opts label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink);margin:0;} .print-opts input{width:auto;}
 .past-mode{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 8px;font-size:12.5px;} .past-mode label{display:flex;align-items:center;gap:4px;font-weight:600;color:var(--navy);} .past-mode input{width:auto;}
+.up-status{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;} .up-status .chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid #d8cfb8;background:#fff;color:var(--sub);} .up-status .chip.ok{background:#E8F4EC;border-color:#9CC8AA;color:#2E6B4F;font-weight:600;}
+.up-sub{font-size:13px;font-weight:700;color:var(--navy);margin:14px 0 6px;}
+.past-pdf-btns.step2-pdf{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:0;} .step2-pdf .upload-box{border-color:#BCD3E8;background:#F7FAFD;} .step2-pdf .step2-pdf-note{grid-column:1/-1;font-size:11.5px;color:var(--sub);margin-top:-4px;}
 .step4-pdf{background:#F7F9FC;border:1px dashed #BCD3E8;border-radius:8px;padding:8px 10px;}
 .past-pdf-btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px;} .past-pdf-btns .card-up{font-size:12.5px;padding:4px 12px;}
 .pdf-res{border:1px solid #d8cfb8;border-radius:8px;padding:8px 10px;margin:6px 0;background:#FCFAF5;font-size:12px;} .pdf-res table{width:100%;border-collapse:collapse;} .pdf-res td,.pdf-res th{padding:3px 6px;border-bottom:1px solid #eee;text-align:right;} .pdf-res td:first-child,.pdf-res th:first-child{text-align:left;}
@@ -804,19 +807,7 @@ table.emp-table td.dim{color:#bbb;}
     </div>
     <div style="margin-top:14px;">
       <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px;">과거 2개년 종합소득세 신고 결과 <span style="font-weight:400;color:var(--sub);font-size:12px;">(보고서 첫 장 비교표용 · 메인 사업장 기준, 신고서 기준으로 입력)</span></div>
-      <div class="past-mode">
-        <label><input type="radio" name="pastMode" value="manual" checked> 직접 입력</label>
-        <label><input type="radio" name="pastMode" value="pdf"> 신고서 PDF 업로드</label>
-        <span style="color:var(--sub);font-size:11.5px;">PDF가 없으면 직접 입력 — 두 방식 모두 아래 칸과 STEP 4의 <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 칸에 같은 값이 들어갑니다</span>
-      </div>
-      <div id="pastPdfPanel" style="display:none;">
-        <div class="past-pdf-btns">
-          <label class="card-up">📄 <span class="yN2">N-2</span>년 신고서 PDF<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="handleTaxPdf._src=this;handleTaxPdf(this.files[0],2);this.value=''"></label>
-          <label class="card-up">📄 <span class="yN1">N-1</span>년 신고서 PDF<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="handleTaxPdf._src=this;handleTaxPdf(this.files[0],1);this.value=''"></label>
-          <span style="color:var(--sub);font-size:11.5px;">홈택스에서 저장한 종합소득세 신고서(과세표준확정신고 및 납부계산서) PDF — 스캔본은 인식 불가</span>
-        </div>
-        <div id="pastPdfResult" class="past-pdf-result"></div>
-      </div>
+      <div style="font-size:11.5px;color:var(--sub);margin:2px 0 6px;">STEP 2에서 신고서 PDF를 올렸으면 자동으로 채워집니다. PDF가 없으면 여기와 STEP 4의 과거 칸에 직접 입력하세요.</div>
       <div id="pastTaxSingle">
       <table class="income-matrix" style="min-width:0;">
         <tr><th>귀속연도</th><th>메인 사업장 매출</th><th>메인 사업소득금액<br><span style="font-weight:400;font-size:11px;">(신고서 기준)</span></th><th>타소득금액<br><span style="font-weight:400;font-size:11px;">(근로·연금·임대·기타·금융 등, 신고서)</span></th><th>국세(종합소득세 결정세액)<br><span style="font-weight:400;font-size:11px;">입력 시 지방소득세 10%를 더해 표시</span></th><th>농어촌특별세<br><span style="font-weight:400;font-size:11px;">(감면·공제분 20%, 있으면 입력)</span></th></tr>
@@ -841,8 +832,23 @@ table.emp-table td.dim{color:#bbb;}
 
   <!-- STEP 2: 업로드 -->
   <div class="card">
-    <h2><span class="step-no">2</span>위하고 손익계산서 업로드 - 메인 사업장 (<span id="uploadYearHint">N·N-1·N-2</span>년)</h2>
+    <h2><span class="step-no">2</span>자료 업로드 — 위하고 손익(엑셀) · 과거 신고서(PDF) · 메인 사업장 (<span id="uploadYearHint">N·N-1·N-2</span>년)</h2>
     <p class="hint">위하고(SmartA) &gt; 손익계산서(과목별) 다운로드 파일을 그대로 업로드하세요. 한 파일에 당기/전기 2개년이 들어있으니, 파일 2개면 3개년을 모두 커버할 수 있습니다. 결산연도(N)를 위에서 바꾸면 아래 라벨도 자동으로 바뀝니다. (서브 사업장의 손익은 STEP 3 표에서 직접 입력합니다.) 업로드 후 아래에서 원본 전체 항목을 확인할 수 있고, N년(당기) 반영 시 사무소 엑셀 양식과 같은 <b>실적 → 수정·가감 → 연간 추정</b> 워크시트가 생성됩니다. 기준월수·기준일자는 파일 머리글의 기간에서 자동으로 채워집니다.</p>
+    <div id="uploadStatus" class="up-status"></div>
+    <div class="up-sub">① 과거 종합소득세 신고서 (홈택스 PDF · 선택)</div>
+    <div class="past-pdf-btns step2-pdf">
+      <div class="upload-box pdf-box" onclick="this.querySelector('input').click()">
+        📄 <span class="yN2">N</span>년 종합소득세 신고서 PDF <small>(선택)</small>
+        <input type="file" accept="application/pdf,.pdf" style="display:none" onclick="event.stopPropagation()" onchange="handleTaxPdf._src=this;handleTaxPdf(this.files[0],2);this.value=''">
+      </div>
+      <div class="upload-box pdf-box" onclick="this.querySelector('input').click()">
+        📄 <span class="yN1">N</span>년 종합소득세 신고서 PDF <small>(선택)</small>
+        <input type="file" accept="application/pdf,.pdf" style="display:none" onclick="event.stopPropagation()" onchange="handleTaxPdf._src=this;handleTaxPdf(this.files[0],1);this.value=''">
+      </div>
+      <div class="step2-pdf-note">과거 2개년 신고서(홈택스 PDF)를 올리면 과거 신고 결과(STEP 1)와 STEP 4의 <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 칸을 채웁니다. PDF가 없으면 STEP 1·4에서 직접 입력하세요.</div>
+    </div>
+    <div class="past-pdf-result"></div>
+    <div class="up-sub">② 위하고 손익계산서 (엑셀)</div>
     <div class="grid cols-2">
       <div>
         <div class="upload-box" onclick="document.getElementById('file1').click()">
@@ -972,19 +978,8 @@ table.emp-table td.dim{color:#bbb;}
   <!-- STEP 4: 세무조정 · 소득공제 · 세액공제 · 시나리오 입력 (사무소 엑셀 "세액예상" 시트 순서) -->
   <div class="card">
     <h2><span class="step-no">4</span><span class="yN">N</span>년 세무조정 · 소득공제 · 세액공제 · 시나리오 입력</h2>
-    <p class="hint">사무소 엑셀 양식(세액예상 시트)의 순서대로 입력합니다. 해당 없는 항목은 0으로 두세요.</p>
+    <p class="hint">사무소 엑셀 양식(세액예상 시트)의 순서대로 입력합니다. 해당 없는 항목은 0으로 두세요. <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 칸은 STEP 2에서 신고서 PDF를 올리면 자동으로 채워지고, PDF가 없으면 직접 입력합니다.</p>
 
-    <div class="past-mode">
-      <b style="font-size:12.5px;color:var(--navy);"><span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 신고 값</b>
-      <label><input type="radio" name="pastMode4" value="manual" checked> 직접 입력</label>
-      <label><input type="radio" name="pastMode4" value="pdf"> 신고서 PDF 업로드</label>
-    </div>
-    <div class="past-pdf-btns step4-pdf" style="display:none;">
-      <label class="card-up">📄 <span class="yN2">N-2</span>년 신고서 PDF<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="handleTaxPdf._src=this;handleTaxPdf(this.files[0],2);this.value=''"></label>
-      <label class="card-up">📄 <span class="yN1">N-1</span>년 신고서 PDF<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="handleTaxPdf._src=this;handleTaxPdf(this.files[0],1);this.value=''"></label>
-      <span style="color:var(--sub);font-size:11.5px;">PDF가 없으면 아래 칸에 직접 입력 · 올리면 인식 결과 확인 후 [채우기]</span>
-    </div>
-    <div class="past-pdf-result"></div>
     <div class="step-subhead first">가감금액 (세무조정)</div>
     <table class="income-matrix vform">
       <thead><tr><th>항목</th><th class="py"><span class="yN2">N-2</span>년 신고<br><small>재작년(비교용)</small></th><th class="py"><span class="yN1">N-1</span>년 신고<br><small>작년 신고서 값(비교용)</small></th><th><span class="yN">N</span>년 입력</th><th>비고</th></tr></thead>
@@ -2708,6 +2703,7 @@ function renderStartupInfo(){
   box.innerHTML = lines.map(x=> '· '+x).join('<br>');
 }
 function renderAll(){
+  try{ renderUploadStatus(); } catch(e){}
   try{
     updateYearLabels();
     const rate = mainRedRate();
@@ -2980,10 +2976,22 @@ async function handleTaxPdf(file, k){
     }
     state.pastPdf = state.pastPdf || {}; state.pastPdf[k] = { ...r, lines:undefined, file:file.name };
     state.pastPdfAt = (handleTaxPdf._src && handleTaxPdf._src.closest) ? (handleTaxPdf._src.closest('.past-pdf-btns') || {}).nextElementSibling : null;
-    renderPastPdf();
+    renderPastPdf(); renderUploadStatus();
   } catch(e){ alert('신고서 PDF를 읽지 못했습니다: ' + e.message); }
 }
 const PAST_PDF_ROWS = [['sales','총수입금액(매출)'],['biz','사업소득금액'],['income','종합소득금액'],['deduction','소득공제 합계'],['taxBase','과세표준'],['calcTax','산출세액'],['reduction','세액감면'],['credit','세액공제'],['decided','결정세액(종합소득세)'],['penalty','가산세'],['midterm','중간예납세액'],['prepaid','기납부세액 합계'],['payable','납부(환급)할 총세액'],['localDecided','지방소득세 결정세액'],['penaltyLocal','지방소득세 가산세'],['prepaidLocal','지방소득세 기납부'],['ruralDecided','농어촌특별세']];
+/* STEP 2 업로드 현황: 직원이 무엇을 올렸는지 한눈에 */
+function renderUploadStatus(){
+  const el = document.getElementById('uploadStatus'); if (!el) return;
+  const {N} = getYears(); const P = state.pastPdf || {};
+  const sl = id=>{ const p = (document.getElementById(id)||{})._parsed; if (!p) return ''; const y = w=> (document.getElementById(id+'_'+w+'Year')||{}).value; return [y('cur'), y('pri')].filter(Boolean).join('·') + '년 반영'; };
+  const filled = k=> { const v = (document.getElementById('pastTax'+k)||{}).value; return v && unfmtMoney(v) ? true : false; };
+  const chips = [
+    [`손익 엑셀 ① (${N}·${N-1}년)`, sl('slot1')], [`손익 엑셀 ② (${N-1}·${N-2}년)`, sl('slot2')],
+    [`${N-2}년 신고서`, P[2] ? 'PDF' : (filled(2) ? '직접 입력' : '')], [`${N-1}년 신고서`, P[1] ? 'PDF' : (filled(1) ? '직접 입력' : '')]
+  ];
+  el.innerHTML = '<b style="font-size:12px;color:var(--navy);margin-right:4px;">업로드 현황</b>' + chips.map(([l,v])=> `<span class="chip ${v?'ok':''}">${v?'✓':'○'} ${l}${v?' · '+v:''}</span>`).join('');
+}
 function renderPastPdf(){
   const boxes = document.querySelectorAll('.past-pdf-result'); if (!boxes.length) return;
   const P = state.pastPdf || {}; const {N1} = getYears();
@@ -3017,15 +3025,7 @@ function fillPastFromPdf(k){
   renderAll();
   alert(`${k===1?getYears().N1:getYears().N1-1}년 신고서 값을 채웠습니다. 소득공제는 합계로, 세액감면·공제는 '기타 세액공제'에 합쳐 넣었습니다 — 항목별로 나누려면 직접 고치세요.`);
 }
-/* 과거 신고 입력 방식(직접 입력 / PDF 업로드): STEP 1·STEP 4 선택을 함께 맞춘다 */
-function setPastMode(m){
-  ['pastMode','pastMode4'].forEach(n=>{ const el = document.querySelector(`input[name="${n}"][value="${m}"]`); if (el) el.checked = true; });
-  document.getElementById('pastPdfPanel').style.display = m==='pdf' ? '' : 'none';
-  const b4 = document.querySelector('.step4-pdf'); if (b4) b4.style.display = m==='pdf' ? '' : 'none';
-  if (m!=='pdf') document.querySelectorAll('.past-pdf-result').forEach(b=> b.innerHTML = '');
-  else if (typeof renderPastPdf==='function') renderPastPdf();
-}
-document.querySelectorAll('input[name="pastMode"],input[name="pastMode4"]').forEach(el=> el.addEventListener('change', ()=> setPastMode(el.value)));
+
 function handleEmpFile(file){
   if (!file) return;
   if (typeof XLSX === 'undefined'){ alert('엑셀 라이브러리를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.'); return; }
