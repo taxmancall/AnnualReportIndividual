@@ -1485,8 +1485,11 @@ function detectCols(rows){
       if (cell==null) return;
       const t = normLabel(cell);
       if (i===0 || (/당기|\(당\)기/.test(t) && /전기|\(전\)기/.test(t))) return;   // 제목줄(당기·전기 기간이 한 셀에) 제외
-      if (curCol<0 && /\(당\)기|당기/.test(t)) curCol = i;
-      else if (priCol<0 && /\(전\)기|전기/.test(t)) priCol = i;
+      /* 기간 머리글: '제 9 (당)기', '제 8 (전)기', 과거 조회 시 '제 8 (전전)기' · '제 7 (전전전)기' 등 — 왼쪽이 당기, 오른쪽이 전기 */
+      const isPeriod = /\(당\)기|당기|\(전+\)기|전+기/.test(t) || /제\d+.*기/.test(t) || /\d{4}[.\/-]\d{1,2}[.\/-]\d{1,2}/.test(t);
+      if (!isPeriod) return;
+      if (curCol<0) curCol = i;
+      else if (priCol<0 && i>curCol) priCol = i;
     });
     if (curCol>=0){
       cols.c1 = curCol; cols.c2 = curCol+1;
@@ -1588,7 +1591,7 @@ function extractDetailFromRows(rows, topCur, topPri, K){
   });
   return detail;
 }
-function fullTableHTML(rows, K){
+function fullTableHTML(rows, K, curY, priY){
   K = K || detectCols(rows);
   const trs = rows.map(row=>{
     const name = row[0];
@@ -1605,7 +1608,7 @@ function fullTableHTML(rows, K){
       <td style="text-align:right;">${priVal!=null?won(priVal)+'원':''}</td></tr>`;
   }).join('');
   return `<table class="raw-table">
-    <tr><th style="text-align:left;">과목</th><th style="text-align:right;">당기</th><th style="text-align:right;">전기</th></tr>
+    <tr><th style="text-align:left;">과목</th><th style="text-align:right;">${curY?curY+'년':'당기'}</th><th style="text-align:right;">${priY?priY+'년':'전기'}</th></tr>
     ${trs}
   </table>`;
 }
@@ -1617,20 +1620,20 @@ function salesWarn(parsed, k){
 }
 function renderSlot(slotEl, parsed, fileLabel){
   const curY = parsed.curYear || '';
-  const priY = parsed.priYear || '';
+  const priY = parsed.priYear || (curY ? Number(curY)-1 : '');
   slotEl.innerHTML = `
     <div class="filepill">✔ ${fileLabel} 인식 완료</div>
     <table>
-      <tr><td>당기</td><td class="yr-input"><input type="number" id="${slotEl.id}_curYear" value="${curY}"></td>
+      <tr><td id="${slotEl.id}_curLbl">${curY?curY+'년':'당기'}</td><td class="yr-input"><input type="number" id="${slotEl.id}_curYear" value="${curY}" oninput="document.getElementById('${slotEl.id}_curLbl').textContent=this.value?this.value+'년':'당기'"></td>
           <td>매출 ${won(parsed.cur['Ⅰ. 매출액']||0)}원${salesWarn(parsed,'cur')}</td>
           <td><button class="small-btn" onclick="commitYear('${slotEl.id}','cur')">이 연도로 반영</button></td></tr>
-      <tr><td>전기</td><td class="yr-input"><input type="number" id="${slotEl.id}_priYear" value="${priY}"></td>
+      <tr><td id="${slotEl.id}_priLbl">${priY?priY+'년':'전기'}</td><td class="yr-input"><input type="number" id="${slotEl.id}_priYear" value="${priY}" oninput="document.getElementById('${slotEl.id}_priLbl').textContent=this.value?this.value+'년':'전기'"></td>
           <td>매출 ${won(parsed.pri['Ⅰ. 매출액']||0)}원${salesWarn(parsed,'pri')}</td>
           <td><button class="small-btn" onclick="commitYear('${slotEl.id}','pri')">이 연도로 반영</button></td></tr>
     </table>
     <details class="raw-detail" open>
       <summary>📄 업로드한 위하고 손익계산서 원본 그대로 보기 (전체 항목)</summary>
-      ${fullTableHTML(parsed.rows)}
+      ${fullTableHTML(parsed.rows, parsed.cols, curY, priY)}
     </details>`;
   slotEl._parsed = parsed;
   commitYear(slotEl.id, 'cur');
