@@ -235,7 +235,7 @@ table.income-matrix.vform thead th.py{background:#E6E8EC;color:#4a5160;}
 table.income-matrix.vform td.py{background:#F7F7F9;}
 table.income-matrix.vform td.py input{background:#F1F2F5!important;border-color:#D5D8DF!important;}
 table.income-matrix.vform td.py input.py-manual{background:#FFF6D6!important;border-color:#E4C56A!important;color:#5A4500;}
-table.income-matrix.vform td.py input.pdf-filled{background:#E3F0FB!important;border-color:#8DB8DE!important;color:#1F4E79;}
+table.income-matrix.vform td.py input.pdf-filled,table.income-matrix.vform td.py input.pdf-match{background:#E3F0FB!important;border-color:#8DB8DE!important;color:#1F4E79;}
 .legend-chip{display:inline-block;width:14px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px;border:1px solid;}
 table.income-matrix.vform td.memo{text-align:left;font-size:11.5px;color:var(--sub);}
 table.income-matrix.vform tbody th small{display:block;font-weight:400;color:var(--sub);font-size:10.5px;}
@@ -683,7 +683,7 @@ table.emp-table td.dim{color:#bbb;}
 .past-mode{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 8px;font-size:12.5px;} .past-mode label{display:flex;align-items:center;gap:4px;font-weight:600;color:var(--navy);} .past-mode input{width:auto;}
 .up-status{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;} .up-status .chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid #d8cfb8;background:#fff;color:var(--sub);} .up-status .chip.ok{background:#E8F4EC;border-color:#9CC8AA;color:#2E6B4F;font-weight:600;}
 .up-sub{font-size:13px;font-weight:700;color:var(--navy);margin:14px 0 6px;}
-input.money-input.pdf-filled{background:#E3F0FB !important;border-color:#8DB8DE !important;color:#1F4E79;} .pdf-legend{display:inline-block;width:14px;height:12px;background:#E3F0FB;border:1px solid #8DB8DE;border-radius:3px;vertical-align:-1px;margin:0 3px;}
+input.money-input.pdf-filled,input.money-input.pdf-match{background:#E3F0FB !important;border-color:#8DB8DE !important;color:#1F4E79;} .pdf-legend{display:inline-block;width:14px;height:12px;background:#E3F0FB;border:1px solid #8DB8DE;border-radius:3px;vertical-align:-1px;margin:0 3px;}
 .past-pdf-btns.step2-pdf{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:0;} .step2-pdf .upload-box{border-color:#BCD3E8;background:#F7FAFD;} .step2-pdf .step2-pdf-note{grid-column:1/-1;font-size:11.5px;color:var(--sub);margin-top:-4px;}
 .step4-pdf{background:#F7F9FC;border:1px dashed #BCD3E8;border-radius:8px;padding:8px 10px;}
 .past-pdf-btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px;} .past-pdf-btns .card-up{font-size:12.5px;padding:4px 12px;}
@@ -3167,8 +3167,18 @@ MUST_CHECK_IDS.forEach(id=>{ const el = document.getElementById(id); if (!el) re
   const ok = ()=>{ state.mustChecked = Array.from(new Set((state.mustChecked||[]).concat(id))); applyMustCheck(); };
   el.addEventListener('change', ok); el.addEventListener('blur', e=>{ if (e.isTrusted) ok(); }); });   // 바꾸거나, 열어 보고 그대로 둬도(포커스 후 이탈) 확인으로 처리
 function markPyManual(){
+  /* 소득공제·세액공제: 항목별 입력 합계가 올린 신고서 PDF 합계와 같으면 [채우기]를 다시 누르지 않아도 하늘색(PDF 확인) */
+  const P = state.pastPdf || {};
+  [1,2].forEach(k=>{ const r = P[k]; const sfx = k===1 ? '_py' : '_py2';
+    const v = id=>{ const el = document.getElementById(id); return el ? unfmtMoney(el.value) : 0; };
+    const grp = (ids, target)=>{ const els = ids.map(id=> document.getElementById(id)).filter(Boolean);
+      const ok = r && target!=null && target>0 && Math.abs(ids.reduce((a,id)=> a + v(id), 0) - target) < 1;
+      els.forEach(el=> el.classList.toggle('pdf-match', ok && !!unfmtMoney(el.value))); };
+    grp(['comboDeduction','pensionContrib','yellowUmbrella','otherDeduction'].map(id=> id+sfx), r && r.deduction);
+    grp(CREDIT_FIELDS.map(([id])=> id+sfx).concat(['empCredit','empCreditCarry','crSocial'].map(id=> id+sfx)), r ? (r.reduction||0) + (r.credit||0) : null);
+  });
   document.querySelectorAll('td.py input.money-input').forEach(el=>{
-    const v = unfmtMoney(el.value); el.classList.toggle('py-manual', !!v && !el.classList.contains('pdf-filled'));
+    const v = unfmtMoney(el.value); el.classList.toggle('py-manual', !!v && !el.classList.contains('pdf-filled') && !el.classList.contains('pdf-match'));
   });
 }
 function applyPdfFilled(){
@@ -5028,7 +5038,7 @@ function saveWork(){
     closing: (typeof closingSaveExtra === 'function') ? closingSaveExtra() : null,
     fields, touched, extraBizSeq,
     state:{ years:state.years, extraBiz:state.extraBiz, rawDetail:state.rawDetail, adj:state.adj,
-            confirmed:state.confirmed, pdfFilled:state.pdfFilled||[], mustChecked:state.mustChecked||[], incEstimateDetail:state.incEstimateDetail, showPct:state.showPct, coop:state.coop, laborMap:state.laborMap, emp:state.emp }
+            confirmed:state.confirmed, pdfFilled:state.pdfFilled||[], pastPdf:state.pastPdf||{}, mustChecked:state.mustChecked||[], incEstimateDetail:state.incEstimateDetail, showPct:state.showPct, coop:state.coop, laborMap:state.laborMap, emp:state.emp }
   };
   const safe = s=> String(s||'').replace(/[\\/:*?"<>|]/g,'').trim();
   const name = reportFileBase() + '_작업파일.json';
@@ -5074,7 +5084,7 @@ function loadWork(data){
   state.adj = st.adj || {};
   state.confirmed = st.confirmed || {};
   state.incEstimateDetail = st.incEstimateDetail !== false;
-  state.pdfFilled = st.pdfFilled || []; setTimeout(applyPdfFilled, 0);
+  state.pdfFilled = st.pdfFilled || []; state.pastPdf = st.pastPdf || {}; setTimeout(()=>{ applyPdfFilled(); try{ renderPastPdf(); renderUploadStatus(); markPyManual(); }catch(e){} }, 0);
   state.mustChecked = st.mustChecked || MUST_CHECK_IDS.slice();   // 예전 작업 파일은 확인된 것으로 간주
   { const c = document.getElementById('incEstimateDetail'); if (c) c.checked = state.incEstimateDetail; }
   state.showPct = st.showPct !== false;
