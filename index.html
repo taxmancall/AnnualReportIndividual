@@ -764,7 +764,7 @@ input.money-input.pdf-filled{background:#E3F0FB !important;border-color:#8DB8DE 
       </div>
       <div class="field">
         <label>기업규모</label>
-        <select id="bizSize"><option selected>소기업</option><option>중기업</option></select>
+        <select id="bizSize"><option selected>소기업</option><option>중기업</option></select><div id="smeSalesHint" style="font-size:11px;color:var(--sub);margin-top:3px;line-height:1.4;"></div>
       </div>
     </div>
     <div class="grid cols-4" style="margin-top:12px;">
@@ -2711,6 +2711,7 @@ function renderAll(){
     const rate = mainRedRate();
     document.getElementById('rateDisplay').textContent = (startupOn() ? '창업감면 ' : '') + (rate*100).toFixed(1)+'%';
     renderStartupInfo();
+    { const h = document.getElementById('smeSalesHint'); if (h){ try { const t = smeSalesTotal(); h.innerHTML = state.extraBiz.length ? `소기업 판정 매출(사업장 합산) <b>${won(t.total)}원</b> — 업종별 소기업 기준과 비교` : ''; } catch(e){ h.innerHTML=''; } } }
 
     const sc = buildScenarios();
     const s1 = sc[0].s;
@@ -3990,6 +3991,12 @@ function groupHeadForPrint(tbl, keep, capNodes){
   tbl.insertBefore(first, tbl.firstChild);
 }
 
+/* 소기업·중기업 판정 매출: 사업자 단위로 판정 — 사업장이 여러 곳이면 매출을 합산(둘 이상 업종이면 주된 업종 기준) */
+function smeSalesTotal(sc){
+  const s1 = (sc || buildScenarios())[0].s;
+  const list = [{ name:'메인 사업장', sales: s1.sales||0 }].concat(state.extraBiz.map((b,i)=> ({ name: b.name || `서브${i+1}`, sales: Number(b.sales)||0 })));
+  return { total: list.reduce((a,b)=> a + b.sales, 0), list };
+}
 /* 보고서 5: 중소기업특별세액감면 — 소기업 매출액 기준·장수성실중소기업 안내 */
 function renderSmeCard(sc){
   const ul = document.getElementById('smeChecklist');
@@ -4022,6 +4029,7 @@ function renderSmeCard(sc){
         <tr><td>도매·소매업 · 출판업</td><td>50억원 이하</td><td>전문·과학·기술서비스업</td><td>30억원 이하</td></tr>
         <tr><td>숙박·음식점업 등</td><td>10억원 이하</td><td colspan="2" style="color:var(--sub);">그 밖의 업종은 별표 3의 해당 업종 기준 적용</td></tr>
       </table></li>
+    ${state.extraBiz.length ? (()=>{ const t = smeSalesTotal(sc); return `<li><b>소기업 판정 매출(사업장 합산)</b> — ${t.list.map(x=> `${esc(x.name)} ${won(x.sales)}`).join(' + ')} = <b>${won(t.total)}원</b>. 소기업·중기업은 사업자 단위로 판정하므로 사업장이 여러 곳이면 매출을 합쳐 위 업종별 기준과 비교합니다(둘 이상 업종이면 주된 업종 기준). 합산 매출이 기준을 넘으면 모든 사업장이 중기업 감면율로 바뀝니다.</li>`; })() : ''}
     <li><b>이 사업장</b> — ${N}년 추정 매출 <b>${won(s1.sales)}원</b> · 설정: ${size} · ${region} · ${bizType}${long?' · 장수성실중소기업':''} → 적용 감면율 <b>${(rate*100).toFixed(1)}%</b>${rate===0?' (감면대상 업종이 아니거나 수도권 중기업)':''}</li>
     <li><b>장수성실중소기업(감면율 110%)</b> — ① 과세연도 개시일 현재 같은 업종 10년 이상 계속 경영 ② 해당 과세연도 종합소득금액 1억원 이하 ③ 성실사업자 요건(신용카드·현금영수증 가맹, 복식부기 또는 간편장부 기장 신고, 사업용계좌 신고·사용 등) 충족. 세 요건을 모두 갖추면 감면율의 110% 적용</li>
     <li>${N}년 ①안 종합소득금액 ${won(s1.incomeTotal)}원 → <b style="color:${chk?'#2E6B4F':'#9E3B33'};">${chk ? '1억원 이하: 10년 경영·성실사업자 요건 충족 시 적용 검토' : '1억원 초과: 장수성실중소기업 적용 대상 아님'}</b></li>
