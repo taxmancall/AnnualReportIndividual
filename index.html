@@ -1013,7 +1013,7 @@ input.money-input.pdf-filled{background:#E3F0FB !important;border-color:#8DB8DE 
   <!-- STEP 4: 세무조정 · 소득공제 · 세액공제 · 시나리오 입력 (사무소 엑셀 "세액예상" 시트 순서) -->
   <div class="card">
     <h2><span class="step-no">4</span><span class="yN">N</span>년 세무조정 · 소득공제 · 세액공제 · 시나리오 입력</h2>
-    <p class="hint">사무소 엑셀 양식(세액예상 시트)의 순서대로 입력합니다. 해당 없는 항목은 0으로 두세요. <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 칸은 STEP 2에서 신고서 PDF를 올리면 자동으로 채워지고, PDF가 없으면 직접 입력합니다. <br>과거 칸 색: <span class="legend-chip" style="background:#E3F0FB;border-color:#8DB8DE;"></span>PDF에서 불러온 값 <span class="legend-chip" style="background:#FFF6D6;border-color:#E4C56A;"></span>직접 입력한 값 <span class="legend-chip" style="background:#F1F2F5;border-color:#D5D8DF;"></span>비어 있음(0)</p>
+    <p class="hint">사무소 엑셀 양식(세액예상 시트)의 순서대로 입력합니다. 해당 없는 항목은 0으로 두세요. <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 칸은 STEP 2에서 신고서 PDF를 올리면 자동으로 채워지고, PDF가 없으면 직접 입력합니다. <br>과거 칸 색: <span class="legend-chip" style="background:#E3F0FB;border-color:#8DB8DE;"></span>PDF에서 불러온 값(항목별 입력 합계가 PDF와 같은 칸 포함) <span class="legend-chip" style="background:#FFF6D6;border-color:#E4C56A;"></span>직접 입력한 값 <span class="legend-chip" style="background:#F1F2F5;border-color:#D5D8DF;"></span>비어 있음(0)</p>
 
     <div class="step-subhead first">가감금액 (세무조정)</div>
     <table class="income-matrix vform">
@@ -3198,11 +3198,14 @@ function fillPastFromPdf(k){
   const dedSum = dedIds.reduce((a,id)=> a + cur(id), 0);
   const pvo = k===1 ? prevYearCol() : prevYearCol2();   // 노란우산 한도 적용 후 합계도 비교
   const dedKeep = r.deduction!=null && (Math.abs(dedSum - r.deduction) < 1 || (pvo && Math.abs((pvo.dedTotal||0) - r.deduction) < 1));
+  // 항목별 입력 합계가 PDF와 같으면 항목은 그대로 두되 'PDF로 확인된 값'으로 하늘색 표시
+  if (dedKeep) dedIds.forEach(id=>{ if (cur(id)) filled.push(id); });
   if (!dedKeep && r.deduction!=null && (overwrite || !dedSum)){ dedIds.forEach((id,i)=>{ const el=document.getElementById(id); if (el){ el.value = i===0 ? fmtMoney(r.deduction) : '0'; filled.push(id); } }); }
   // 세액감면+세액공제: 같은 방식으로 '기타 세액공제'에
   const crPdf = (r.reduction||0) + (r.credit||0);
   const crSum = crIds.reduce((a,id)=> a + cur(id), 0);
   const crKeep = Math.abs(crSum - crPdf) < 1;
+  if (crKeep) crIds.forEach(id=>{ if (cur(id)) filled.push(id); });
   if (!crKeep && (overwrite || !crSum)){ crIds.forEach(id=>{ const el=document.getElementById(id); if (el){ el.value = '0'; filled.push(id); } }); const el = document.getElementById('otherCredit'+sfx); if (el){ el.value = fmtMoney(crPdf); filled.push('otherCredit'+sfx); } }
   set('taxBaseIn'+sfx, r.taxBase); set('calcTaxIn'+sfx, r.calcTax); set('localIn'+sfx, r.localDecided);
   set('penalty'+sfx, r.penalty||0); set('penaltyLocal'+sfx, r.penaltyLocal||0);
