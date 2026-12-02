@@ -668,6 +668,7 @@ table.emp-table td.dim{color:#bbb;}
 .ev-list tr.ev-diff td{background:#FFF7E6;}
 .ev-list .ev-head th{font-size:11.5px;color:var(--sub);font-weight:600;background:none;} .print-opts{border:1px solid #d8cfb8;border-radius:10px;background:#FFFDF7;padding:10px 14px;margin:14px 0 6px;} .print-opts .po-title{font-weight:700;color:var(--navy);font-size:13px;margin-bottom:6px;} .print-opts .po-title span{font-weight:400;color:var(--sub);font-size:11.5px;margin-left:6px;} .print-opts .po-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 14px;} .print-opts label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink);margin:0;} .print-opts input{width:auto;}
 .im-set input[type=text]{font-size:11.5px;padding:3px 6px;height:auto;min-height:0;margin-top:3px;width:100%;box-sizing:border-box;}
+.site-tbl{min-width:1000px;} .site-tbl td,.site-tbl th{padding:5px 6px;vertical-align:middle;font-size:12.5px;} .site-tbl select,.site-tbl input{font-size:12px;padding:4px 6px;width:100%;min-width:90px;box-sizing:border-box;} .site-tbl td.num{text-align:right;white-space:nowrap;} .site-tbl tr.site-main td{background:#FFFDF5;}
 .past-mode{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 8px;font-size:12.5px;} .past-mode label{display:flex;align-items:center;gap:4px;font-weight:600;color:var(--navy);} .past-mode input{width:auto;}
 .up-status{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;} .up-status .chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid #d8cfb8;background:#fff;color:var(--sub);} .up-status .chip.ok{background:#E8F4EC;border-color:#9CC8AA;color:#2E6B4F;font-weight:600;}
 .up-sub{font-size:13px;font-weight:700;color:var(--navy);margin:14px 0 6px;}
@@ -726,7 +727,7 @@ input.money-input.pdf-filled{background:#E3F0FB !important;border-color:#8DB8DE 
   <!-- STEP 1: 사업자 정보 -->
   <div class="card">
     <h2><span class="step-no">1</span>사업자 정보 <span class="input-legend"><i></i> 입력칸 <i class="g"></i> 자동·잠김</span></h2>
-    <p class="hint">보고서 상단과 세액 계산 기준이 됩니다. 사업장이 2곳 이상이면 STEP 3 표의 "+ 사업소득 추가"에서 등록해 주세요.</p>
+    <p class="hint">보고서 상단과 세액 계산 기준이 됩니다. 사업장이 2곳 이상이면 아래 「사업장 정보」 표에서 서브 사업장을 추가하세요.</p>
     <div class="coop-select">
       <label><input type="radio" name="bizMode" value="single" checked onchange="setCoopMode(false)"> 단독사업자</label>
       <label><input type="radio" name="bizMode" value="coop" onchange="setCoopMode(true)"> 공동사업자 <span style="font-weight:400;color:var(--sub);font-size:12px;">(종합소득금액까지 동일 산출 → 지분율로 안분 → 구성원별 공제·세액 계산 → 합산)</span></label>
@@ -821,6 +822,12 @@ input.money-input.pdf-filled{background:#E3F0FB !important;border-color:#8DB8DE 
         <label>창업감면 확인</label>
         <div id="startupInfo" style="font-size:12px;color:var(--sub);line-height:1.55;padding-top:4px;"></div>
       </div>
+    </div>
+    <div class="site-wrap">
+      <div style="font-size:13px;font-weight:700;color:var(--navy);margin:14px 0 4px;">사업장 정보 (메인·서브) <span style="font-weight:400;color:var(--sub);font-size:12px;">시·도를 고르면 수도권 여부가 자동으로 정해집니다 · 서브 사업장의 매출·경비는 STEP 3 표에 입력</span></div>
+      <div style="overflow-x:auto;"><table class="income-matrix site-tbl" id="siteTable"></table></div>
+      <button type="button" class="small-btn ghost" style="margin-top:6px;" onclick="addExtraBiz()">+ 서브 사업장 추가</button>
+      <div style="font-size:11px;color:var(--sub);margin-top:4px;line-height:1.5;">수도권 = 서울·인천·경기도 전역(수도권정비계획법 §2 1호). 소기업·중기업은 사업장 매출 합산으로 한 번 판정(위 「기업규모」), 감면율은 사업장마다 소재지로 따로 적용(개인사업자).</div>
     </div>
     <div style="margin-top:14px;">
       <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px;">과거 2개년 종합소득세 신고 결과 <span style="font-weight:400;color:var(--sub);font-size:12px;">(보고서 첫 장 비교표용 · 메인 사업장 기준, 신고서 기준으로 입력)</span></div>
@@ -1833,16 +1840,54 @@ function renderExtraBizList(){
     imRowEv: list.map(b=> `<td class="sub-col"><input type="text" inputmode="decimal" class="money-input" value="${b.evQual?fmtMoney(b.evQual):''}" placeholder="세금계산서·카드·인건비 등" oninput="updateExtraBiz('${b.id}','evQual',unfmtMoney(this.value),true)" onfocus="xbFocus(this)" onblur="xbBlur(this); renderAll();"></td>`),
     imRowInc: list.map(b=> `<td class="sub-col auto" id="xbInc_${b.id}">${won(b.income)}</td>`),
     imRowSum: list.map(b=> `<td class="sub-col" id="xbSum_${b.id}">${won(b.income)}</td>`),
-    imRowDil: list.map(b=> `<td class="sub-col im-set"><select onchange="updateExtraBiz('${b.id}','dilCat',Number(this.value))"><option value="1500000000" ${b.dilCat===1500000000?'selected':''}>1호 · 15억원</option><option value="750000000" ${b.dilCat===750000000?'selected':''}>2호 · 7.5억원</option><option value="500000000" ${b.dilCat===500000000?'selected':''}>3호 · 5억원</option></select></td>`),
-    imRowSet: list.map(b=> `<td class="sub-col im-set"><select onchange="updateExtraBiz('${b.id}','sido',this.value,true); if(this.value) updateExtraBiz('${b.id}','bizRegion',regionFromSido(this.value),true); renderExtraBizList(); renderAll();">${sidoOptions(b.sido||'')}</select><input type="text" placeholder="시·군·구" value="${escAttr(b.sigungu||'')}" onchange="updateExtraBiz('${b.id}','sigungu',this.value)"><input type="text" placeholder="업종(코드)" value="${escAttr(b.industry||'')}" onchange="updateExtraBiz('${b.id}','industry',this.value)">${coopOn() ? `<select onchange="updateExtraBiz('${b.id}','owner',this.value)" title="이 서브 사업소득의 귀속"><option value="all" ${(!b.owner||b.owner==='all')?'selected':''}>귀속: 공동(지분 안분)</option>${state.coop.partners.map(p=> `<option value="${p.id}" ${b.owner===p.id?'selected':''}>귀속: ${escAttr(p.name||'-')}</option>`).join('')}</select>` : ''}${sel(b.id,'bizType',BIZ_TYPE_OPTIONS,b.bizType)}${sel(b.id,'bizSize',['소기업','중기업'],b.bizSize)}${sel(b.id,'bizRegion',['수도권(서울/인천/경기)','수도권 외'],b.bizRegion)}</td>`)
+    imRowDil: list.map(b=> `<td class="sub-col im-set" style="font-size:12px;">${({1500000000:'1호 · 15억원',750000000:'2호 · 7.5억원',500000000:'3호 · 5억원'})[b.dilCat]||'-'}<br><small style="color:var(--sub);">(STEP 1 사업장 표)</small></td>`),
+    imRowSet: list.map(b=> `<td class="sub-col im-set">${coopOn() ? `<select onchange="updateExtraBiz('${b.id}','owner',this.value)" title="이 서브 사업소득의 귀속"><option value="all" ${(!b.owner||b.owner==='all')?'selected':''}>귀속: 공동(지분 안분)</option>${state.coop.partners.map(p=> `<option value="${p.id}" ${b.owner===p.id?'selected':''}>귀속: ${escAttr(p.name||'-')}</option>`).join('')}</select>` : ''}<div style="font-size:11.5px;color:var(--sub);line-height:1.45;">${esc([b.sido,b.sigungu].filter(Boolean).join(' ')||(b.bizRegion||''))}${b.industry?'<br>'+esc(b.industry):''}<br>${esc(b.bizType||'')} · ${esc(b.bizSize||'')}<br><small>설정은 STEP 1 사업장 표</small></div></td>`)
   };
   Object.keys(cells).forEach(rid=>{
     const row = document.getElementById(rid);
     if (row && row.cells[1]) row.cells[1].insertAdjacentHTML('afterend', cells[rid].join(''));
   });
   renderSubExtraInputs();
+  renderSiteTable();
 }
 /* 경비 조정 시나리오 박스: 서브 사업장별 ②·③안 추가경비 입력 */
+/* STEP 1 사업장 표: 메인(기존 입력칸을 표 안으로 옮겨 씀) + 서브(state.extraBiz) */
+const SITE_MAIN_IDS = ['mainSido','mainSigungu','mainIndustry','bizType','bizRegion','diligentBizCategory'];
+let siteMainCells = null;
+function siteTableInit(){
+  if (siteMainCells) return;
+  siteMainCells = {};
+  SITE_MAIN_IDS.forEach(id=>{ const el = document.getElementById(id); if (!el) return; siteMainCells[id] = el;
+    const f = el.closest('.field'); el.style.marginTop = '0'; el.style.width = '100%';
+    if (f && id!=='mainSido' && id!=='mainSigungu' && id!=='mainIndustry') f.style.display = 'none'; });
+  // 메인 소재지 칸(시·도·시군구·업종이 들어 있던 줄)과 그 필드도 숨김
+  const reg = document.getElementById('bizRegion'); const rf = reg && reg.closest('.field'); if (rf) rf.style.display = 'none';
+}
+function renderSiteTable(){
+  const tbl = document.getElementById('siteTable'); if (!tbl) return;
+  siteTableInit();
+  const dilSel = (b)=> `<select onchange="updateExtraBiz('${b.id}','dilCat',Number(this.value))"><option value="1500000000" ${b.dilCat===1500000000?'selected':''}>1호 · 15억원</option><option value="750000000" ${b.dilCat===750000000?'selected':''}>2호 · 7.5억원</option><option value="500000000" ${b.dilCat===500000000?'selected':''}>3호 · 5억원</option></select>`;
+  const sel = (b, field, opts)=> `<select onchange="updateExtraBiz('${b.id}','${field}',this.value)">${opts.map(o=> `<option ${o===b[field]?'selected':''}>${o}</option>`).join('')}</select>`;
+  tbl.innerHTML = `<thead><tr><th>구분</th><th>상호</th><th>시·도</th><th>시·군·구</th><th>업종 (명·코드)</th><th>감면 업종구분</th><th>수도권 여부</th><th>성실신고 업종</th><th>매출(연간 추정)</th><th>중특 감면율</th><th></th></tr></thead>
+    <tbody><tr class="site-main"><td><b>메인</b></td><td id="siteMainName">${esc(document.getElementById('bizName').value||'-')}</td><td data-slot="mainSido"></td><td data-slot="mainSigungu"></td><td data-slot="mainIndustry"></td><td data-slot="bizType"></td><td data-slot="bizRegion"></td><td data-slot="diligentBizCategory"></td><td class="num" id="siteSales_m"></td><td class="num" id="siteRate_m"></td><td></td></tr>
+    ${state.extraBiz.map((b,i)=> `<tr><td>서브${i+1}</td><td><input type="text" value="${escAttr(b.name||'')}" placeholder="상호" onchange="updateExtraBiz('${b.id}','name',this.value); renderExtraBizList();"></td>
+      <td><select onchange="updateExtraBiz('${b.id}','sido',this.value,true); if(this.value) updateExtraBiz('${b.id}','bizRegion',regionFromSido(this.value),true); renderExtraBizList(); renderAll();">${sidoOptions(b.sido||'')}</select></td>
+      <td><input type="text" value="${escAttr(b.sigungu||'')}" placeholder="시·군·구" onchange="updateExtraBiz('${b.id}','sigungu',this.value)"></td>
+      <td><input type="text" value="${escAttr(b.industry||'')}" placeholder="업종(코드)" onchange="updateExtraBiz('${b.id}','industry',this.value)"></td>
+      <td>${sel(b,'bizType',BIZ_TYPE_OPTIONS)}</td><td>${sel(b,'bizRegion',['수도권(서울/인천/경기)','수도권 외'])}</td><td>${dilSel(b)}</td>
+      <td class="num" id="siteSales_${b.id}"></td><td class="num" id="siteRate_${b.id}"></td>
+      <td><button type="button" class="im-x" onclick="removeExtraBiz('${b.id}')" title="삭제">×</button></td></tr>`).join('')}</tbody>`;
+  tbl.querySelectorAll('td[data-slot]').forEach(td=>{ const el = siteMainCells[td.dataset.slot]; if (el) td.appendChild(el); });
+  updateSiteNums();
+}
+function updateSiteNums(){
+  const set = (id,v)=>{ const el = document.getElementById(id); if (el) el.textContent = v; };
+  const rt = (biz, size, region)=> (reductionRateFor(biz, size, region, bizLongOn())*100).toFixed(1)+'%';
+  let sc = null; try { sc = buildScenarios()[0].s; } catch(e){}
+  set('siteSales_m', sc ? won(sc.sales) : '-');
+  set('siteRate_m', rt(document.getElementById('bizType').value, document.getElementById('bizSize').value, document.getElementById('bizRegion').value));
+  state.extraBiz.forEach(b=>{ set('siteSales_'+b.id, won(Number(b.sales)||0)); set('siteRate_'+b.id, rt(b.bizType, b.bizSize, b.bizRegion)); });
+}
 function renderSubExtraInputs(){
   const w = document.getElementById('subExtraWrap'); if (!w) return;
   const list = state.extraBiz;
@@ -2753,7 +2798,7 @@ function renderAll(){
     updateYearLabels();
     const rate = mainRedRate();
     document.getElementById('rateDisplay').textContent = (startupOn() ? '창업감면 ' : '') + (rate*100).toFixed(1)+'%';
-    renderStartupInfo();
+    renderStartupInfo(); try{ updateSiteNums(); } catch(e){}
     { const h = document.getElementById('smeSalesHint'); if (h){ try {
         const t = smeSalesTotal(); const a = SME_AUTO;
         const rateOf = (biz, region)=> (reductionRateFor(biz, document.getElementById('bizSize').value, region, bizLongOn())*100).toFixed(0)+'%';
@@ -4752,6 +4797,7 @@ document.querySelectorAll('[id$="_py"],[id$="_py2"]').forEach(el=> el.addEventLi
 document.getElementById('openDate').addEventListener('change', renderAll);
 document.getElementById('incEstimateDetail').addEventListener('change', e=>{ state.incEstimateDetail = e.target.checked; renderAll(); });
 document.getElementById('smeLimit').addEventListener('change', ()=>{ renderAll(); });
+document.getElementById('bizName').addEventListener('input', e=>{ const c = document.getElementById('siteMainName'); if (c) c.textContent = e.target.value || '-'; });
 document.getElementById('mainSido').addEventListener('change', e=>{ if (e.target.value){ document.getElementById('bizRegion').value = regionFromSido(e.target.value); } renderAll(); });
 ['mainSigungu','mainIndustry'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
 ['redKind','startupRate','insMode','insPension','evCmpOn','alphaTblOn','siteRateOn','empOn','stepSaveOn','plReviewOn'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
