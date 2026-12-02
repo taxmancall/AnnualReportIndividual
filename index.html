@@ -3397,7 +3397,6 @@ function fillPastFromPdf(k){
   const setTxt = (id, v)=>{ const el = document.getElementById(id); if (!el || !v) return; if (!overwrite && el.value.trim()) return; el.value = v; el.dispatchEvent(new Event('input',{bubbles:true})); filled.push(id); };
   if (k===1 || !document.getElementById('ownerName').value.trim()) setTxt('ownerName', r.owner);
   if (k===1 || !document.getElementById('bizName').value.trim()) setTxt('bizName', r.bizName);
-  if (r.sites) r.sites.slice(1).forEach((x,i)=>{ const b = state.extraBiz[i]; if (b && x.name && (!b.name || overwrite)) b.name = x.name; });
   // STEP 1 과거 신고 결과
   if (r.salesMain || r.sales) set('pastSales'+k, r.salesMain || r.sales);
   if (r.sales) set('pastTSales'+k, r.sales); if (r.biz!=null) set('pastTInc'+k, r.biz);   // 메인 사업장 매출 = 사업소득명세서 첫 칸(주사업장), 전체 합계는 3개년 비교 '전체' 행에
@@ -3411,6 +3410,7 @@ function fillPastFromPdf(k){
       const b = state.extraBiz[i];
       if (overwrite || b['pyS'+k]==null || b['pyS'+k]===''){ b['pyS'+k] = x.sales; b['pyI'+k] = x.inc; b.pdfPy = Array.from(new Set((b.pdfPy||[]).concat(['pyS'+k,'pyI'+k]))); }
       if (!b.industry && x.code) b.industry = x.code;
+      if (x.name && (!b.name || overwrite)) b.name = x.name;
     });
     if (added) setTimeout(()=> alert(`신고서 사업장이 ${r.sites.length}곳이라 STEP 1 사업장 표에 서브 사업장 ${added}곳을 추가했습니다. 상호·소재지·업종구분을 확인해 주세요.`), 50);
     try { renderExtraBizList(); } catch(e){}
