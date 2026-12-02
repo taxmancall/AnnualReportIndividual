@@ -3709,8 +3709,11 @@ function buildPLCompare(sc){
   const pretaxVals = totalVals('Ⅷ. 법인세차감전이익','pretax','pretax');
   push('strong', '당기순이익(소득세 차감전)', pretaxVals);
   rows.push({ cls:'item rate', name:'소득률 (당기순이익 ÷ 매출)', vals: pretaxVals.map((v,i)=> (v!=null && salesVals[i]) ? v/salesVals[i] : null), memo:'메인 사업장', section:'', fmt:'pct' });
-  push('item', '세무조정', estOnly(x=> x.s.taxAdj), '가산 − 차감 − 이월결손금');
-  push('item', '타소득합산', estOnly(x=> x.s.otherMerged), '추가 사업장·근로·연금·기타·금융소득');
+  { // 과거 연도도 STEP 4 과거 칸(세무조정)·STEP 1 과거 신고 결과(타소득금액)로 표시
+    const {N} = getYears(); const P0 = { [N-1]: prevYearCol(), [N-2]: prevYearCol2() };
+    const pastOf = (c, fn)=> { const o = P0[c.year]; if (!o) return null; const v = fn(o); return (v==null || isNaN(v)) ? null : v; };
+    push('item', '세무조정', cols.map(c=> c.type==='est' ? c.sc.s.taxAdj : (c.type==='past' ? pastOf(c, o=> (o.adjIn||0) - (o.adjOut||0) - (o.nol||0)) : null)), '가산 − 차감 − 이월결손금');
+    push('item', '타소득합산', cols.map(c=> c.type==='est' ? c.sc.s.otherMerged : (c.type==='past' ? pastOf(c, o=> o.other||0) : null)), '추가 사업장·근로·연금·기타·금융소득 · 과거 연도는 신고서 타소득금액'); }
   { const sx = x=> (x.mainExtra!=null ? x.extra - x.mainExtra : 0);
     if (state.extraBiz.length && sc.some(x=> sx(x)!==0)) push('item extra', '↳ 서브 사업장 부족경비(α)', estOnly(x=> sx(x) ? -sx(x) : 0), '서브 사업장 경비 조정액 합계 — 타소득합산에 반영됨(소득 감소)'); }
   { // 과거 연도 종합소득금액 = STEP 1 과거 신고 결과(사업소득금액 + 타소득금액)
