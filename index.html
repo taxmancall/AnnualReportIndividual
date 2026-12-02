@@ -1024,6 +1024,7 @@ table.emp-table td.dim{color:#bbb;}
       <thead><tr><th>항목</th><th class="py"><span class="yN2">N-2</span>년 신고<br><small>재작년(비교용)</small></th><th class="py"><span class="yN1">N-1</span>년 신고<br><small>작년 신고서 값(비교용)</small></th><th><span class="yN">N</span>년 입력</th><th>비고</th></tr></thead>
       <tbody>
         <tr><th>가산세·추가납부세액</th><td class="py"><input type="text" inputmode="decimal" class="money-input" id="penalty_py2" value="0"></td><td class="py"><input type="text" inputmode="decimal" class="money-input" id="penalty_py" value="0"></td><td><input type="text" inputmode="decimal" class="money-input" id="penalty" value="0"></td><td class="memo"></td></tr>
+        <tr><th>지방소득세 가산세</th><td class="py"><input type="text" inputmode="decimal" class="money-input" id="penaltyLocal_py2" value="0"></td><td class="py"><input type="text" inputmode="decimal" class="money-input" id="penaltyLocal_py" value="0"></td><td><input type="text" inputmode="decimal" class="money-input" id="penaltyLocal" value="0"></td><td class="memo">보통 국세 가산세의 10%</td></tr>
         <tr><th>중간예납세액</th><td class="py"><input type="text" inputmode="decimal" class="money-input" id="midterm_py2" value="0"></td><td class="py"><input type="text" inputmode="decimal" class="money-input" id="midterm_py" value="0"></td><td><input type="text" inputmode="decimal" class="money-input" id="midterm" value="0"></td><td class="memo"><span class="mt-hint" id="midtermHint"></span></td></tr>
         <tr><th>기납부(원천징수)세액 - 국세</th><td class="py"><input type="text" inputmode="decimal" class="money-input" id="withhold_py2" value="0"></td><td class="py"><input type="text" inputmode="decimal" class="money-input" id="withhold_py" value="0"></td><td><input type="text" inputmode="decimal" class="money-input" id="withhold" value="0"></td><td class="memo"></td></tr>
         <tr><th>기납부세액 - 지방소득세</th><td class="py"><input type="text" inputmode="decimal" class="money-input" id="withholdLocal_py2" value="0"></td><td class="py"><input type="text" inputmode="decimal" class="money-input" id="withholdLocal_py" value="0"></td><td><input type="text" inputmode="decimal" class="money-input" id="withholdLocal" value="0"></td><td class="memo"></td></tr>
@@ -2367,7 +2368,8 @@ function computeTax(inc, get){
   // 농어촌특별세: 통합고용세액공제 적용액의 20% (농어촌특별세법 §5①1)
   const ruralTax = empUsed * 0.2;
 
-  const totalBurden = decided + localDecided + ruralTax;
+  const penaltyLocal = get('penaltyLocal');        // 개인지방소득세 가산세
+  const totalBurden = decided + localDecided + penaltyLocal + ruralTax;
   const midterm = get('midterm'), withhold = get('withhold'), withholdLocal = get('withholdLocal');
   const prepaid = midterm + withhold + withholdLocal;
   const netPayable = totalBurden - prepaid;
@@ -2375,7 +2377,7 @@ function computeTax(inc, get){
 
   return { dedBasic, dedPension, dedYellow, dedOther, comboDeduction,
     yuPaid: yu.paid, yuLimit: yu.limit, yuCap: yu.cap, yuOver: yu.over,
-    taxBase, calcTax, methodUsed, rate: marginalRate(taxBase),
+    taxBase, calcTax, methodUsed, rate: marginalRate(taxBase), penaltyLocal,
     reductionGross, reduction, smeGross, startupGross, startupMinFree, creditItems, otherCreditsRaw, otherCredit,
     empCredit, empCreditCarry, empTotal, empUsed, socialCredit, socialUsed, poolUsed, empCarryNext, totalCredit,
     minTaxOn, minTaxCalc, minTax, minTaxRoom, minTaxSubject, minTaxExcluded, exclEmp, exclReduction,
@@ -2387,7 +2389,7 @@ function computeTax(inc, get){
 /* 공동사업: 구성원별 세액 결과를 합산 */
 const TAX_SUM_KEYS = ['dedBasic','dedPension','dedYellow','dedOther','comboDeduction','yuPaid','yuLimit','yuCap','yuOver','taxBase','calcTax',
   'reductionGross','reduction','smeGross','startupGross','startupMinFree','otherCreditsRaw','otherCredit','empCredit','empCreditCarry','empTotal','empUsed','socialCredit','socialUsed','poolUsed','empCarryNext','totalCredit',
-  'minTaxCalc','minTax','minTaxRoom','minTaxSubject','minTaxExcluded','exclEmp','exclReduction','penalty','decided','localDecided','ruralTax','totalBurden',
+  'minTaxCalc','minTax','minTaxRoom','minTaxSubject','minTaxExcluded','exclEmp','exclReduction','penalty','penaltyLocal','decided','localDecided','ruralTax','totalBurden',
   'midterm','withhold','withholdLocal','prepaid','netPayable'];
 function mergeTax(results, inc){
   const m = {};
@@ -2409,7 +2411,7 @@ function mergeTax(results, inc){
 ============================================================ */
 const PARTNER_TAX_IDS = ['comboDeduction','pensionContrib','yellowUmbrella','otherDeduction',
   'crChild','crBook','crStd','empCredit','empCreditCarry','crDiligent','crSocial','crMedical','crEdu','crPension','otherCredit','decreasedEmp',
-  'penalty','midterm','withhold','withholdLocal'];
+  'penalty','penaltyLocal','midterm','withhold','withholdLocal'];
 state.coop = { on:false, active:0, partners:[] };
 let partnerSeq = 0;
 function coopOn(){ return !!(state.coop && state.coop.on && state.coop.partners.length>=2); }
@@ -3441,7 +3443,7 @@ function buildEstimateDetail(){
 
 /* 보고서 표 3: 예상 종합소득세 (사무소 엑셀 "세액예상" 시트 양식) */
 /* 전년(N-1) 신고 결과 열: 1장 비교용 입력값(매출·사업소득금액·국세·농특세)을 그대로 사용 */
-const PY_IDS = ['taxBaseIn','calcTaxIn','localIn','adjIn','adjOut','nol','comboDeduction','pensionContrib','yellowUmbrella','otherDeduction','crChild','crBook','crStd','empCredit','empCreditCarry','crDiligent','crSocial','crMedical','crEdu','crPension','otherCredit','penalty','midterm','withhold','withholdLocal'];
+const PY_IDS = ['taxBaseIn','calcTaxIn','localIn','penaltyLocal','adjIn','adjOut','nol','comboDeduction','pensionContrib','yellowUmbrella','otherDeduction','crChild','crBook','crStd','empCredit','empCreditCarry','crDiligent','crSocial','crMedical','crEdu','crPension','otherCredit','penalty','midterm','withhold','withholdLocal'];
 /* src = { sales, income, nat, rural, py(id) } */
 function buildPrevYear(src){
   const {N1} = getYears();
@@ -3456,7 +3458,7 @@ function buildPrevYear(src){
     margin: (sales>0 && biz!==null) ? (biz/sales*100).toFixed(1)+'%' : null,
     rate: (nat!==null && income>0) ? ((nat+local+rural)/income*100).toFixed(1)+'%' : null };
   PY_IDS.forEach(id=> o[id] = py(id));
-  if (o.total!=null) o.total += o.penalty||0;   // 총부담세액에 가산세 포함(당해 계산과 같은 기준)
+  if (o.total!=null) o.total += (o.penalty||0) + (o.penaltyLocal||0);   // 총부담세액에 가산세(국세·지방) 포함(당해 계산과 같은 기준)
   // 노란우산: 전년 사업소득금액 기준 구간 한도 적용 (사업소득금액 미입력 시 납입액 그대로)
   const yu = biz!==null ? yellowUmbrellaDeduction(o.yellowUmbrella, biz, 0) : { deduction:o.yellowUmbrella, limit:null };
   o.dedYellow = yu.deduction; o.yuLimit = yu.limit;
@@ -3466,7 +3468,7 @@ function buildPrevYear(src){
   o.taxBase = py('taxBaseIn') || null;
   o.calcTax = py('calcTaxIn') || null;
   o.rate55 = o.taxBase ? marginalRateFor(o.taxBase) : null;
-  if (py('localIn')){ o.local = py('localIn'); o.total = (nat||0) + o.local + rural + (o.penalty||0); }
+  if (py('localIn')){ o.local = py('localIn'); o.total = (nat||0) + o.local + rural + (o.penalty||0) + (o.penaltyLocal||0); }
   o.rate = (o.total!=null && income>0) ? (o.total/income*100).toFixed(1)+'%' : null;   // 세부담율 = 총부담세액(가산세 포함) ÷ 종합소득금액 — 당해 열과 같은 기준
   o.crTotal = ['crChild','crBook','crStd','empCredit','empCreditCarry','crDiligent','crSocial','crMedical','crEdu','crPension','otherCredit'].reduce((a,id)=> a+o[id], 0);
   o.payable = nat!==null ? nat + (o.penalty||0) - o.midterm - o.withhold : null;   // 결정세액 + 가산세 − 기납부
@@ -3600,6 +3602,7 @@ function buildTaxTableCore(sc, pv, collect){
   if (any(s=> s.withhold, pv&&pv.withhold)) h += row('', '(−) 기납부(원천징수)세액', s=> won(s.withhold), '', pv&&pv.withhold);
   h += row('strong', '납부할 총세액 (국세)', s=> won(s.decided - s.midterm - s.withhold), (hasPen?'합계':'결정세액') + ' − 중간예납 − 원천징수', pv&&pv.payable);
   h += row('', '개인지방소득세', s=> won(s.localDecided), '결정세액의 10%', pv&&pv.local);
+  if (any(s=> s.penaltyLocal, pv&&pv.penaltyLocal) || (collect && [prevYearCol(), prevYearCol2()].some(o=> o && o.penaltyLocal))) h += row('', '(+) 지방소득세 가산세', s=> won(s.penaltyLocal||0), '', pv&&pv.penaltyLocal);
   if (any(s=> s.withholdLocal, pv&&pv.withholdLocal)) h += row('', '지방소득세 기납부세액', s=> won(s.withholdLocal), '', pv&&pv.withholdLocal);
   if (any(s=> s.ruralTax) || (pv&&pv.rural)) h += row('', '농어촌특별세', s=> won(s.ruralTax), '통합고용 공제액의 20%', pv&&(pv.rural||null));
   h += row('strong', '총부담세액', s=> won(s.totalBurden), '소득세+지방소득세+농특세', pv&&pv.total);
@@ -4487,7 +4490,7 @@ function renderStepSave(s1, hasSavings){
  'baseMonths','baseDate','taxPeriod','ownerName','bizName','targetYear',
  'adjIn','adjOut','nol','comboDeduction','pensionContrib','yellowUmbrella','otherDeduction',
  'decreasedEmp','empCredit','empCreditCarry','crChild','crBook','crStd','crDiligent','crSocial','crMedical','crEdu','crPension','otherCredit',
- 'penalty','midterm','withhold','withholdLocal','extraExpense','extraExpense3',
+ 'penalty','penaltyLocal','midterm','withhold','withholdLocal','extraExpense','extraExpense3',
  'rentalGross','rentalExpense','wageGross','pensionGross','otherIncomeGross','otherIncomeExpense','otherIncomeExpenseRate','finIncomeGross','evTaxInv','evInv','evCard','evCash','evWedding','evWage','evBizInc','evDaily','evOther','evCardDeduct','evCardFx','evCardXl','evNE4','evNEDep','evNEIns','evNEEtc']
  .forEach(id=> document.getElementById(id).addEventListener('input', renderAll));
 document.querySelectorAll('[id$="_py"],[id$="_py2"]').forEach(el=> el.addEventListener('input', renderAll));
@@ -4966,6 +4969,7 @@ function xlBuildTax(ws, ctx, who){
   inp('empCreditCarry','⑤ 통합고용 세액공제 (이월분)', g('empCreditCarry'), null, '조특법 §144');
   inp('crSocial','⑦ 사회보험료 세액공제', g('crSocial'), null, '조특법 §30의4 · 최저한세 대상');
   inp('penalty','가산세·추가납부세액', g('penalty'));
+  inp('penaltyLocal','지방소득세 가산세', g('penaltyLocal'));
   inp('midterm','중간예납세액', g('midterm'));
   inp('withhold','기납부(원천징수)세액 — 국세', g('withhold'));
   inp('withholdLocal','기납부세액 — 지방소득세', g('withholdLocal'));
@@ -5050,9 +5054,10 @@ function xlBuildTax(ws, ctx, who){
     { k:'withhold', label:'(−) 기납부(원천징수)세액', f:()=> I('withhold'), v:s=> s.withhold, pv:'in', pvV:pv&&pv.withhold },
     { k:'natPay', label:'납부할 총세액 (국세)', f:(c,R)=> `${R('decided')}-${R('midterm')}-${R('withhold')}`, v:s=> s.decided - s.midterm - s.withhold, pv:'f', pvF:(R)=> `${R('decided')}-${R('midterm')}-${R('withhold')}` },
     { k:'local', label:'개인지방소득세', f:(c,R)=> `(${R('calcTax')}-${R('totalCredit')})*0.1`, v:s=> s.localDecided, pv:'in', pvV:pv&&(pv.local||0), note:'결정세액의 10%' },
+    { k:'penLocal', label:'(+) 지방소득세 가산세', f:()=> I('penaltyLocal'), v:s=> s.penaltyLocal||0, pv:'in', pvV:pv&&(pv.penaltyLocal||0) },
     { k:'withholdLocal', label:'지방소득세 기납부세액', f:()=> I('withholdLocal'), v:s=> s.withholdLocal, pv:'in', pvV:pv&&pv.withholdLocal },
     { k:'rural', label:'농어촌특별세', f:(c,R)=> `${R('empUsed')}*0.2`, v:s=> s.ruralTax, pv:'in', pvV:pv&&pv.rural, note:'통합고용 공제 적용액의 20%' },
-    { k:'totalBurden', label:'총부담세액', f:(c,R)=> `${R('decided')}+${R('local')}+${R('rural')}`, v:s=> s.totalBurden, st:'tot', pv:'f', pvF:(R)=> `${R('decided')}+${R('local')}+${R('rural')}`, note:'소득세 + 지방소득세 + 농특세' },
+    { k:'totalBurden', label:'총부담세액', f:(c,R)=> `${R('decided')}+${R('local')}+${R('penLocal')}+${R('rural')}`, v:s=> s.totalBurden, st:'tot', pv:'f', pvF:(R)=> `${R('decided')}+${R('local')}+${R('penLocal')}+${R('rural')}`, note:'소득세 + 지방소득세(가산세 포함) + 농특세' },
     { k:'netPayable', label:'총 납부할 세액', f:(c,R)=> `${R('totalBurden')}-${R('midterm')}-${R('withhold')}-${R('withholdLocal')}`, v:s=> s.netPayable, st:'tot', pv:'f', pvF:(R)=> `${R('totalBurden')}-${R('midterm')}-${R('withhold')}-${R('withholdLocal')}`, note:'기납부세액 차감 후' },
     { k:'burdenRate', label:'세부담율 (총부담세액 ÷ 종합소득금액)', f:(c,R)=> `IF(${R('incomeTotal')}>0,${R('totalBurden')}/${R('incomeTotal')},0)`, v:s=> s.incomeTotal>0 ? s.totalBurden/s.incomeTotal : 0, nf:XL.pct, pv:'f', pvF:(R)=> `IF(${R('incomeTotal')}>0,${R('totalBurden')}/${R('incomeTotal')},"")` }
   );
