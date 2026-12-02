@@ -1484,12 +1484,21 @@ function detectCols(rows){
     row.forEach((cell, i)=>{
       if (cell==null) return;
       const t = normLabel(cell);
+      if (i===0 || (/당기|\(당\)기/.test(t) && /전기|\(전\)기/.test(t))) return;   // 제목줄(당기·전기 기간이 한 셀에) 제외
       if (curCol<0 && /\(당\)기|당기/.test(t)) curCol = i;
       else if (priCol<0 && /\(전\)기|전기/.test(t)) priCol = i;
     });
     if (curCol>=0){
       cols.c1 = curCol; cols.c2 = curCol+1;
       if (priCol>=0){ cols.p1 = priCol; cols.p2 = priCol+1; }
+      /* 비율(구성비 %) 열 제외: 위하고 양식에 따라 '금액 | 비율' 구성이면 소계 열 대신 비율(100, 93…)이 잡히는 문제 방지 */
+      const isRatio = c=> { for (let k=0; k<Math.min(rows.length, 10); k++){ const t = normLabel((rows[k]||[])[c]); if (/비율|구성비|%/.test(t)) return true; } return false; };
+      const width = (rows[r]||[]).length;
+      const block = (from, to)=> { const out=[]; for (let c=from; c<to; c++) if (!isRatio(c)) out.push(c); return out; };
+      const maxW = Math.max(...rows.slice(0, 40).map(x=> (x||[]).length), width);
+      const cb = block(curCol, priCol>curCol ? priCol : Math.min(curCol+2, maxW));
+      if (cb.length){ cols.c1 = cb[0]; cols.c2 = cb[1]!=null ? cb[1] : cb[0]; }
+      if (priCol>=0){ const pb = block(priCol, Math.min(priCol + (priCol - curCol), maxW)); if (pb.length){ cols.p1 = pb[0]; cols.p2 = pb[1]!=null ? pb[1] : pb[0]; } }
       break;
     }
   }
@@ -1529,6 +1538,9 @@ function extractFromRows(rows){
     const sc = items.reduce((a,it)=> a + (it.cur||0), 0), sp = items.reduce((a,it)=> a + (it.pri||0), 0);
     if (!cur[label] && sc) cur[label] = sc;
     if (!pri[label] && sp) pri[label] = sp;
+    // 대과목 합계가 비율(%) 값으로 잘못 잡힌 경우(예: 매출 100, 판관비 93) — 하위 합이 훨씬 크면 하위 합으로 교체
+    if (Math.abs(cur[label]||0) <= 100 && Math.abs(sc) > 1000) cur[label] = sc;
+    if (Math.abs(pri[label]||0) <= 100 && Math.abs(sp) > 1000) pri[label] = sp;
   });
   // 그래도 매출액이 없으면 손익 구조로 역산: 매출 = 세전이익 + 매출원가 + 판관비 − 영업외수익 + 영업외비용 (업로드 칸에 '확인 필요' 표시)
   const derived = { cur:false, pri:false };
