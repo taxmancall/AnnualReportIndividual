@@ -236,6 +236,11 @@ table.income-matrix.vform td.py{background:#F7F7F9;}
 table.income-matrix.vform td.py input{background:#F1F2F5!important;border-color:#D5D8DF!important;}
 table.income-matrix.vform td.py input.py-manual{background:#FFF6D6!important;border-color:#E4C56A!important;color:#5A4500;}
 table.income-matrix.vform td.py input.pdf-filled,table.income-matrix.vform td.py input.pdf-match{background:#E3F0FB!important;border-color:#8DB8DE!important;color:#1F4E79;}
+.past-hub{margin-top:22px;border:2px solid #8DB8DE;border-radius:12px;background:#F7FAFD;padding:14px 16px 16px;}
+.past-hub-title{font-size:15px;font-weight:800;color:var(--navy);margin-bottom:4px;}
+.past-hub table.income-matrix{min-width:0;width:100%;background:#fff;}
+.past-hub tr.hub-sec th{background:#DDE8F3!important;color:var(--navy);text-align:left;font-size:12.5px;padding:6px 10px;}
+.past-hub td.memo{font-size:11.5px;color:var(--sub);}
 .legend-chip{display:inline-block;width:14px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px;border:1px solid;}
 table.income-matrix.vform td.memo{text-align:left;font-size:11.5px;color:var(--sub);}
 table.income-matrix.vform tbody th small{display:block;font-weight:400;color:var(--sub);font-size:10.5px;}
@@ -884,7 +889,7 @@ input.money-input.pdf-filled,input.money-input.pdf-match{background:#E3F0FB !imp
         📄 <span class="yN1">N</span>년 종합소득세 신고서 PDF <small>(선택)</small>
         <input type="file" accept="application/pdf,.pdf" style="display:none" onclick="event.stopPropagation()" onchange="handleTaxPdf._src=this;handleTaxPdf(this.files[0],1);this.value=''">
       </div>
-      <div class="step2-pdf-note">과거 2개년 신고서(홈택스 PDF)를 올리면 과거 신고 결과(STEP 1)와 STEP 4의 <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 칸을 채웁니다. PDF가 없으면 STEP 1·4에서 직접 입력하세요.</div>
+      <div class="step2-pdf-note">과거 2개년 신고서(홈택스 PDF)를 올리고 인식값을 확인한 뒤 [채우기]를 누르면 아래 <b>③ 과거 2개년 신고 결과 입력</b> 표가 채워집니다. PDF가 없으면 ③에 직접 입력하세요.</div>
     </div>
     <div class="past-pdf-result"></div>
     <div class="up-sub">② 위하고 손익계산서 (엑셀)</div>
@@ -907,6 +912,7 @@ input.money-input.pdf-filled,input.money-input.pdf-match{background:#E3F0FB !imp
       </div>
     </div>
     <div id="adjPanelWrap"></div>
+    <div id="pastHub" class="past-hub"></div>
   </div>
 
   <!-- STEP 2-1: 증빙별 경비 집계 -->
@@ -1017,7 +1023,7 @@ input.money-input.pdf-filled,input.money-input.pdf-match{background:#E3F0FB !imp
   <!-- STEP 4: 세무조정 · 소득공제 · 세액공제 · 시나리오 입력 (사무소 엑셀 "세액예상" 시트 순서) -->
   <div class="card">
     <h2><span class="step-no">4</span><span class="yN">N</span>년 세무조정 · 소득공제 · 세액공제 · 시나리오 입력</h2>
-    <p class="hint">사무소 엑셀 양식(세액예상 시트)의 순서대로 입력합니다. 해당 없는 항목은 0으로 두세요. <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 칸은 STEP 2에서 신고서 PDF를 올리면 자동으로 채워지고, PDF가 없으면 직접 입력합니다. <br>과거 칸 색: <span class="legend-chip" style="background:#E3F0FB;border-color:#8DB8DE;"></span>PDF에서 불러온 값(항목별 입력 합계가 PDF와 같은 칸 포함) <span class="legend-chip" style="background:#FFF6D6;border-color:#E4C56A;"></span>직접 입력한 값 <span class="legend-chip" style="background:#F1F2F5;border-color:#D5D8DF;"></span>비어 있음(0)</p>
+    <p class="hint">사무소 엑셀 양식(세액예상 시트)의 순서대로 <span class="yN">N</span>년 값을 입력합니다. 해당 없는 항목은 0으로 두세요. 과거(<span class="yN2">N-2</span>·<span class="yN1">N-1</span>년) 신고 금액은 <b>STEP 2 ③ 과거 2개년 신고 결과 입력</b>에서 한 번에 입력합니다.</p>
 
     <div class="step-subhead first">가감금액 (세무조정)</div>
     <table class="income-matrix vform">
@@ -1340,6 +1346,63 @@ input.money-input.pdf-filled,input.money-input.pdf-match{background:#E3F0FB !imp
 </div>
 
 <script>
+/* ===== 과거 2개년(N-2·N-1) 신고 결과 입력을 STEP 2 한 곳(③ 과거 신고 결과 입력)으로 모은다 =====
+   기존 입력칸(id)을 그대로 옮겨서(노드 이동) 계산·저장·PDF 채우기 로직은 바뀌지 않는다.
+   - STEP 1 '과거 2개년 신고 결과'(매출·사업소득·전체·타소득·국세·농특세)
+   - STEP 4 표의 N-2·N-1 칸(세무조정·소득공제·세액공제·과거 세액·가산세·기납부)
+   공동사업 구성원별 블록은 옮기기 전 원본 템플릿을 복제해 쓰므로 구성원별 과거 칸은 STEP 4 구성원 블록에 남는다 */
+function buildPastHub(){
+  const hub = document.getElementById('pastHub'); if (!hub || hub.dataset.built) return; hub.dataset.built = '1';
+  const tpl = document.getElementById('partnerArea'); if (tpl) window.__partnerTplPristine = tpl.cloneNode(true);
+  const yh = (c)=> `<span class="${c}">N</span>년 신고`;
+  hub.innerHTML = `<div class="past-hub-title">③ 과거 2개년 신고 결과 입력 — <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 (신고서 기준)</div>
+    <div style="font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:8px;">과거 연도 입력은 모두 여기서 합니다. 위 ①에서 신고서 PDF를 올리고 [채우기]를 누르면 자동으로 채워지고, PDF가 없으면 직접 입력하세요.<br>
+      칸 색: <span class="legend-chip" style="background:#E3F0FB;border-color:#8DB8DE;"></span>PDF에서 불러온 값(항목별 합계가 PDF와 같은 칸 포함) <span class="legend-chip" style="background:#FFF6D6;border-color:#E4C56A;"></span>직접 입력한 값 <span class="legend-chip" style="background:#F1F2F5;border-color:#D5D8DF;"></span>비어 있음(0)</div>
+    <table class="income-matrix vform"><thead><tr><th>항목</th><th class="py">${yh('yN2')}</th><th class="py">${yh('yN1')}</th><th style="text-align:left;">비고</th></tr></thead></table>
+    <div id="hubCoopNote" style="display:none;font-size:12px;color:#9E3B33;margin-top:6px;">공동사업: 세무조정·소득공제·세액공제·세액의 과거 칸은 STEP 4 구성원별 블록에서 구성원마다 입력합니다.</div>`;
+  const tbl = hub.querySelector('table');
+  const sec = (title, cls)=>{ const tb = document.createElement('tbody'); if (cls) tb.className = cls; tb.innerHTML = `<tr class="hub-sec"><th colspan="4">${title}</th></tr>`; tbl.appendChild(tb); return tb; };
+  const td = (nodes)=>{ const c = document.createElement('td'); c.className = 'py'; (nodes||[]).forEach(n=> c.appendChild(n)); return c; };
+  const addRow = (tb, label, cells, memo)=>{ const tr = document.createElement('tr');
+    const th = document.createElement('th'); th.innerHTML = label; tr.appendChild(th); cells.forEach(c=> tr.appendChild(c));
+    const m = document.createElement('td'); m.className = 'memo'; m.innerHTML = memo||''; tr.appendChild(m); tb.appendChild(tr); return tr; };
+  // 1) 신고 결과 요약 (STEP 1 가로 표 → 세로 표)
+  const single = document.getElementById('pastTaxSingle');
+  if (single){
+    const tb = sec('신고 결과 요약 (보고서 첫 장 비교표용)');
+    const mv = id=>{ const el = document.getElementById(id); const c = el ? el.parentNode : null; return td(c ? [...c.childNodes] : []); };
+    [['메인 사업장 매출','pastSales','비우면 메인 손익계산서 매출'],['메인 사업소득금액','pastIncome','신고서 사업소득명세서 주사업장 소득금액'],
+     ['전체 매출 (메인+서브)','pastTSales','사업소득명세서 총수입금액 합계 · 서브 없으면 비움'],['전체 사업소득금액 (메인+서브)','pastTInc','사업소득명세서 소득금액 합계 · 서브 없으면 비움'],
+     ['타소득금액','pastOther','종합소득금액 − 메인 사업소득금액 (서브 사업장·근로·연금·임대·기타·금융)'],['국세 (종합소득세 결정세액)','pastTax','지방소득세 10%는 자동 가산 표시'],
+     ['농어촌특별세','pastRural','감면·공제분 20%']].forEach(([lab,base,memo])=> addRow(tb, lab, [mv(base+'2'), mv(base+'1')], memo));
+    const wrap = single.parentNode;   // STEP 1 '과거 2개년 신고 결과' 묶음
+    single.removeAttribute('id'); tb.id = 'pastTaxSingle';   // 공동사업이면 이 묶음을 숨김(renderPastTaxCoop)
+    const coop = document.getElementById('pastTaxCoop'); if (coop) hub.insertBefore(coop, hub.querySelector('#hubCoopNote'));
+    if (wrap) wrap.style.display = 'none';
+  }
+  // 2) STEP 4 표의 과거 칸 이동
+  const step4 = [...document.querySelectorAll('table.income-matrix.vform')].filter(t=> t.querySelector('thead th.py') && !hub.contains(t) && !t.closest('.nol-p'));
+  step4.forEach(t=>{
+    const subhead = (t.previousElementSibling && t.previousElementSibling.classList.contains('step-subhead')) ? t.previousElementSibling : null;
+    const title = subhead ? subhead.childNodes[0].textContent.trim() : '가감금액 (세무조정)';
+    const tb = sec(title, 'hub-single');
+    let allPast = true;
+    t.querySelectorAll('tbody tr').forEach(tr=>{
+      const pys = [...tr.querySelectorAll(':scope > td.py')]; if (!pys.length) return;
+      const lab = tr.querySelector(':scope > th'); const memo = tr.querySelector(':scope > td.memo');
+      const cells = pys.length===1 ? [td([]), pys[0]] : pys;
+      const labHtml = lab ? lab.innerHTML.replace(/<span id="nolCoopNote"[\s\S]*?<\/span>/,'') : '';
+      const nr = addRow(tb, labHtml, cells, (memo && !memo.querySelector('[id]')) ? memo.innerHTML : (memo ? '당해 한도는 STEP 4 참고' : ''));   // id 있는 메모(당해 연도 계산값)는 복제하지 않음
+      if (tr.classList.contains('im-total')) nr.classList.add('im-total');
+      if (nr.querySelector('#ruralIn_py')) nr.style.display = 'none';   // 농특세는 위 요약의 농어촌특별세와 같은 값(자동 연동)
+      const rest = [...tr.querySelectorAll(':scope > td')].filter(c=> !c.classList.contains('memo'));
+      if (!rest.some(c=> c.querySelector('input,select') || c.id)) tr.style.display = 'none'; else allPast = false;   // 당해 합계(id 있는 자동 칸)는 남김
+    });
+    t.querySelectorAll('thead th.py').forEach(th=> th.remove());
+    if (allPast){ t.style.display = 'none'; if (subhead) subhead.style.display = 'none'; }
+  });
+}
+buildPastHub();
 /* ============================================================
    상태 & 상수
 ============================================================ */
@@ -2581,11 +2644,12 @@ function renderPartnerBlocks(){
   wrap.innerHTML = '';
   const on = coopOn();
   tpl.style.display = on ? 'none' : '';
+  document.querySelectorAll('#pastHub tbody.hub-single').forEach(tb=> tb.style.display = on ? 'none' : ''); { const hn = document.getElementById('hubCoopNote'); if (hn) hn.style.display = on ? '' : 'none'; }
   const note = document.getElementById('nolCoopNote'); if (note) note.style.display = on ? '' : 'none';
   const nolEl = document.getElementById('nol'); if (nolEl){ nolEl.readOnly = on; nolEl.classList.toggle('ro', on); }
   if (!on) return;
   state.coop.partners.forEach((p,i)=>{
-    const c = tpl.cloneNode(true);
+    const c = (window.__partnerTplPristine || tpl).cloneNode(true);
     c.id = 'partnerArea__p'+i; c.style.display=''; c.classList.add('coop');
     c.querySelectorAll('[id]').forEach(el=> el.id = el.id + '__p' + i);
     c.querySelector('.pblock-head').innerHTML = `<span class="pblock-no">${i===0?'대표(메인)':'공동사업자 '+i}</span> 👤 <b>${escAttr(p.name||'구성원'+(i+1))}</b> <span class="pb-share">지분 ${p.share}%</span> <span class="pblock-note">소득공제 · 세액공제 · 이월결손금 · 기납부세액을 이 구성원 기준으로 입력</span>`;
@@ -3162,7 +3226,7 @@ function renderPastPdf(){
   const P = state.pastPdf || {}; const {N1} = getYears();
   const ks = [2,1].filter(k=> P[k]);
   if (!ks.length){ boxes.forEach(b=> b.innerHTML = ''); return; }
-  const html = `<div class="pdf-res"><b>인식한 값</b> <span style="color:var(--sub);">— 칸을 고친 뒤 [채우기]를 누르면 위·아래 입력칸(STEP 1 과거 신고 결과, STEP 4 과거 칸)에 들어갑니다. 비어 있는 항목은 인식하지 못한 것이니 직접 입력하세요.</span>
+  const html = `<div class="pdf-res"><b>인식한 값</b> <span style="color:var(--sub);">— 칸을 고친 뒤 [채우기]를 누르면 아래 ③ 과거 2개년 신고 결과 입력 표에 들어갑니다. 비어 있는 항목은 인식하지 못한 것이니 직접 입력하세요.</span>
     <table><tr><th>항목</th>${ks.map(k=> `<th>${k===1?N1:N1-1}년<br><small style="font-weight:400;color:var(--sub);">${esc(P[k].file||'')}${P[k].year?' · '+P[k].year+'년 귀속':''}</small></th>`).join('')}</tr>
     ${PAST_PDF_ROWS.map(([key,lab])=> `<tr><td>${lab}</td>${ks.map(k=> `<td><input type="text" inputmode="decimal" class="money-input" style="width:130px;text-align:right;" value="${P[k][key]!=null?fmtMoney(P[k][key]):''}" onchange="state.pastPdf[${k}]['${key}']=this.value===''?null:unfmtMoney(this.value)"></td>`).join('')}</tr>`).join('')}
     <tr><td></td>${ks.map(k=> `<td><button type="button" class="small-btn" onclick="fillPastFromPdf(${k})">${k===1?N1:N1-1}년 칸에 채우기</button></td>`).join('')}</tr></table>
