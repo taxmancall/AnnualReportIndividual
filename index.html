@@ -1020,7 +1020,7 @@ table.emp-table td.dim{color:#bbb;}
     <div id="scenarioBox" class="scenario-box">
       <div class="scenario-box-title">🎯 경비 조정 시나리오 (메인 사업장): 부족경비는 <b>+</b>, 경비가 남아 줄일 금액은 <b>−</b>(마이너스)로 입력</div>
       <div class="grid cols-2">
-        <div class="field"><label>②안 경비 조정액 (+ 추가 집행 / − 감축)</label><input type="text" inputmode="decimal" class="money-input" id="extraExpense" value="0"></div>
+        <div class="field"><label>②안 경비 조정액 (+ 부족경비 α / − 감축)</label><input type="text" inputmode="decimal" class="money-input" id="extraExpense" value="0"></div>
         <div class="field"><label>③안 경비 조정액 (0이면 ③안 생략)</label><input type="text" inputmode="decimal" class="money-input" id="extraExpense3" value="0"></div>
       </div>
       <div id="subExtraWrap"></div>
@@ -1753,7 +1753,7 @@ function renderSubExtraInputs(){
   const list = state.extraBiz;
   if (!list.length){ w.innerHTML = ''; return; }
   const inp = (b,k)=> `<input type="text" inputmode="decimal" class="money-input" value="${b['extra'+k]?fmtMoney(b['extra'+k]):'0'}" oninput="updateExtraBiz('${b.id}','extra${k}',unfmtMoney(this.value),true)" onfocus="xbFocus(this)" onblur="xbBlur(this); renderAll();">`;
-  w.innerHTML = `<div class="sub-extra-title">서브 사업장 경비 조정 (사업장별 · + 추가 집행 / − 감축)</div>
+  w.innerHTML = `<div class="sub-extra-title">서브 사업장 경비 조정 (사업장별 · + 부족경비 α / − 감축)</div>
     <table class="sub-extra-tbl"><tr><th>사업장</th><th>②안 경비 조정액</th><th>③안 경비 조정액</th></tr>
     ${list.map((b,i)=> `<tr><td>서브${i+1} ${escAttr(b.name||'')}</td><td>${inp(b,2)}</td><td>${inp(b,3)}</td></tr>`).join('')}</table>`;
 }
@@ -2686,7 +2686,7 @@ function renderAll(){
    사업장별 소득률 · 증빙 없는 경비 점검 (메인 + 서브, 안별 + 합계)
    - 소득률 = 소득금액(매출 − 경비) ÷ 매출, 경비에는 안별 경비 조정액 포함
    - 증빙 없는 경비 = 신고 경비 − (적격증빙 + 증빙불요 경비). 메인은 STEP 2-1 집계(기준일까지)를 연환산,
-     서브는 STEP 3 '적격증빙 합계(연간)' 입력값. 추가 집행(+)은 증빙을 갖춰 쓴다고 보고, 감축(−)은 증빙 없는 경비에서 뺀다
+     서브는 STEP 3 '적격증빙 합계(연간)' 입력값. 부족경비(+)는 증빙 없이 신고에 더하는 α로 더하고, 감축(−)은 증빙 없는 경비에서 뺀다
    - 개인 종합소득세 신고 시 중점 점검: 증빙 없는 경비 5천만원 미만
 ============================================================ */
 const EV_GAP_LIMIT = 50000000;
@@ -2719,7 +2719,7 @@ function siteRateTable(sc, compact){
   const block = (st)=>{
     const rows = [
       ['매출', c=> won(c.sales), ''],
-      ['경비 조정액 (+추가 / −감축)', c=> c.extra ? (c.extra>0?'+':'')+won(c.extra) : '-', '안별 추가 집행 또는 감축 계획'],
+      ['경비 조정액 (+추가 / −감축)', c=> c.extra ? (c.extra>0?'+':'')+won(c.extra) : '-', '안별 부족경비(α) 또는 감축'],
       ['경비', c=> won(c.exp), st.total ? '전 사업장 합계' : st.main ? '매출원가 + 판관비 − 영업외손익 (연간 추정)' : '필요경비 (조정액 포함)'],
       ['소득금액', c=> won(c.inc), st.total ? '전 사업장 합계' : st.main ? '당기순이익 (세무조정 전)' : '총수입 − 필요경비'],
     ];
@@ -2743,7 +2743,7 @@ function renderSiteRate(sc){
   sec.innerHTML = `<h2 class="c-teal"><span class="h2-badge">📏</span>2-1. ${multi ? '사업장별 소득률과 합계' : '소득률'} · 증빙 없는 경비 점검</h2>
     ${siteRateTable(sc, false)}
     <div class="rep-narrative">${multi ? `사업장을 합친 소득률은 ①안 <b>${t1.rate==null?'-':(t1.rate*100).toFixed(1)+'%'}</b>입니다. 사업장마다 경비 구조가 달라 소득률이 차이 나더라도, 신고는 합계 기준으로 업종 평균과 비교되므로 합산 소득률을 함께 관리합니다.` : `①안 소득률은 <b>${t1.rate==null?'-':(t1.rate*100).toFixed(1)+'%'}</b>입니다.`}
-      종합소득세 신고 때는 <b>소득률</b>과 <b>적격증빙으로 확인되지 않는 경비(5천만원 미만 관리)</b>를 중점으로 봅니다. 추가 집행하는 경비는 세금계산서·카드·현금영수증 등 적격증빙으로 받아 주세요.${coopNote}</div>`;
+      종합소득세 신고 때는 <b>소득률</b>과 <b>적격증빙으로 확인되지 않는 경비(5천만원 미만 관리)</b>를 중점으로 봅니다. ②·③안의 부족경비(α)는 이 증빙 없는 경비에 더해 계산했습니다. 남은 기간 실제 지출은 세금계산서·카드·현금영수증 등 적격증빙으로 받아 α를 줄여 주세요.${coopNote}</div>`;
 }
 
 
@@ -3340,7 +3340,8 @@ function buildPLCompare(sc){
   if (labor.length > 1) push('sub', '인건비 합계 (급여·잡급·사업소득인건비·퇴직급여)', sumVals('Ⅳ. 판매비와 관리비', labor));
   pushItems('Ⅳ. 판매비와 관리비', insur);
   pushItems('Ⅳ. 판매비와 관리비', etc);
-  if (sc.some(x=> x.extra!==0)){ const neg = sc.some(x=> x.extra<0), pos = sc.some(x=> x.extra>0); push('item extra'+(neg&&!pos?' neg':''), neg&&pos ? '경비 조정(+부족경비 / −감축)' : (neg ? '경비 감축(정리 예정)' : '부족경비 (α · 신고 시 추가 경비)'), estOnly(x=> x.extra), neg ? '경비 조정액(+α 추가 / − 감축)' : '적격증빙 없이 신고에 더하는 경비(α)'); }
+  { const mx = x=> (x.mainExtra!=null ? x.mainExtra : x.extra);   // 메인 손익에는 메인 사업장 조정액만 (서브는 타소득합산 아래 별도 행)
+    if (sc.some(x=> mx(x)!==0)){ const neg = sc.some(x=> mx(x)<0), pos = sc.some(x=> mx(x)>0); push('item extra'+(neg&&!pos?' neg':''), neg&&pos ? '경비 조정(+부족경비 / −감축)' : (neg ? '경비 감축(정리 예정)' : '부족경비 (α · 신고 시 추가 경비)'), estOnly(mx), neg ? '경비 조정액(+α 추가 / − 감축)' : '메인 사업장 · 적격증빙 없이 신고에 더하는 경비(α)'); } }
   push('strong', '영업이익', totalVals('Ⅴ. 영업이익','op','opIncome'));
   push('strong', '영업외수익', totalVals('Ⅵ. 영업외수익','nonOpInc','nonOpInc'));
   pushItems('Ⅵ. 영업외수익', namesOf('Ⅵ. 영업외수익'));
@@ -3349,6 +3350,8 @@ function buildPLCompare(sc){
   push('strong', '당기순이익(소득세 차감전)', totalVals('Ⅷ. 법인세차감전이익','pretax','pretax'));
   push('item', '세무조정', estOnly(x=> x.s.taxAdj), '가산 − 차감 − 이월결손금');
   push('item', '타소득합산', estOnly(x=> x.s.otherMerged), '추가 사업장·근로·연금·기타·금융소득');
+  { const sx = x=> (x.mainExtra!=null ? x.extra - x.mainExtra : 0);
+    if (state.extraBiz.length && sc.some(x=> sx(x)!==0)) push('item extra', '↳ 서브 사업장 부족경비(α)', estOnly(x=> sx(x) ? -sx(x) : 0), '서브 사업장 경비 조정액 합계 — 타소득합산에 반영됨(소득 감소)'); }
   push('strong', '종합소득금액', estOnly(x=> x.s.incomeTotal));
   push('item', '월 종합소득금액', estOnly(x=> x.s.incomeTotal/12));
   push('strong', '총부담세액 예상', estOnly(x=> x.s.totalBurden), '소득세+지방소득세+농특세');
@@ -3360,7 +3363,7 @@ function buildPLCompare(sc){
   const head = `<tr><th>구분</th>${cols.map(c=> `<th class="${grp(c)}">${c.label}</th>`).join('')}<th style="text-align:left;">비고</th></tr>`;
   const alwaysShow = ['매출액','매출원가','매출총이익','판매비와 관리비','영업이익','당기순이익(소득세 차감전)','종합소득금액','총부담세액 예상','실납부세액 예상'];
   const estIdx = cols.map((c,i)=> c.type!=='past' ? i : -1).filter(i=> i>=0);
-  const noPct = ['월 종합소득금액','총부담세액 예상','기납부세액(중간예납·원천징수)','실납부세액 예상','세무조정','타소득합산','종합소득금액','부족경비 (α · 신고 시 추가 경비)'];
+  const noPct = ['월 종합소득금액','총부담세액 예상','기납부세액(중간예납·원천징수)','실납부세액 예상','세무조정','타소득합산','종합소득금액','부족경비 (α · 신고 시 추가 경비)','↳ 서브 사업장 부족경비(α)'];
   const body = rows.filter(r=> {
     if (r.name==='매출 확인') return false; // 내부 검산용 행은 보고서에서 제외
     if (!(alwaysShow.includes(r.name) || r.vals.some(v=> v))) return false;
