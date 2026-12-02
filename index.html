@@ -667,6 +667,7 @@ table.emp-table td.dim{color:#bbb;}
 .ev-list tr.ev-nesum td{border-top:1px dashed #d8cfb8;}
 .ev-list tr.ev-diff td{background:#FFF7E6;}
 .ev-list .ev-head th{font-size:11.5px;color:var(--sub);font-weight:600;background:none;} .print-opts{border:1px solid #d8cfb8;border-radius:10px;background:#FFFDF7;padding:10px 14px;margin:14px 0 6px;} .print-opts .po-title{font-weight:700;color:var(--navy);font-size:13px;margin-bottom:6px;} .print-opts .po-title span{font-weight:400;color:var(--sub);font-size:11.5px;margin-left:6px;} .print-opts .po-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 14px;} .print-opts label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink);margin:0;} .print-opts input{width:auto;}
+.im-set input[type=text]{font-size:11.5px;padding:3px 6px;height:auto;min-height:0;margin-top:3px;width:100%;box-sizing:border-box;}
 .past-mode{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 8px;font-size:12.5px;} .past-mode label{display:flex;align-items:center;gap:4px;font-weight:600;color:var(--navy);} .past-mode input{width:auto;}
 .up-status{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;} .up-status .chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid #d8cfb8;background:#fff;color:var(--sub);} .up-status .chip.ok{background:#E8F4EC;border-color:#9CC8AA;color:#2E6B4F;font-weight:600;}
 .up-sub{font-size:13px;font-weight:700;color:var(--navy);margin:14px 0 6px;}
@@ -784,6 +785,8 @@ input.money-input.pdf-filled{background:#E3F0FB !important;border-color:#8DB8DE 
         <label>메인 사업장 소재지</label>
         <select id="bizRegion"><option>수도권(서울/인천/경기)</option><option selected>수도권 외</option></select>
         <div style="font-size:11px;color:var(--sub);margin-top:3px;line-height:1.45;">수도권 = <b>서울·인천·경기도 전역</b>(수도권정비계획법 §2 1호 — 과밀억제권역만이 아님). 예: 부천·김포·평택·양평도 수도권, 천안·아산·춘천·청주는 수도권 외. 개인사업자는 사업장마다 그 소재지로 판단</div>
+        <div style="display:flex;gap:6px;margin-top:6px;"><select id="mainSido" style="flex:1;"><option value="">시·도 선택</option><option>서울특별시</option><option>인천광역시</option><option>경기도</option><option>부산광역시</option><option>대구광역시</option><option>광주광역시</option><option>대전광역시</option><option>울산광역시</option><option>세종특별자치시</option><option>강원특별자치도</option><option>충청북도</option><option>충청남도</option><option>전북특별자치도</option><option>전라남도</option><option>경상북도</option><option>경상남도</option><option>제주특별자치도</option></select><input type="text" id="mainSigungu" placeholder="시·군·구 (예: 부천시)" style="flex:1;"></div>
+        <input type="text" id="mainIndustry" placeholder="업종 (예: 산모신생아 건강관리 · 업종코드 851101)" style="margin-top:6px;">
       </div>
       <div class="field">
         <label>장수성실중소기업</label>
@@ -1176,6 +1179,7 @@ input.money-input.pdf-filled{background:#E3F0FB !important;border-color:#8DB8DE 
         <div class="rep-doc-title"><span class="yN">N</span>년도 연간 추정 보고서</div>
         <h1 id="repCompanyName">OO상회 (대표자 홍길동)</h1>
         <div class="meta" id="repMeta">기준일자: - · 귀속연도: -</div>
+        <div class="meta" id="repSites" style="margin-top:2px;"></div>
       </div>
     </div>
 
@@ -1409,6 +1413,17 @@ function reductionRateFor(biz, size, region, long){
   return base * (long ? 1.1 : 1);
 }
 function bizLongOn(){ return document.getElementById('bizLong').value.startsWith('예'); }
+const SIDO_LIST = ["서울특별시", "인천광역시", "경기도", "부산광역시", "대구광역시", "광주광역시", "대전광역시", "울산광역시", "세종특별자치시", "강원특별자치도", "충청북도", "충청남도", "전북특별자치도", "전라남도", "경상북도", "경상남도", "제주특별자치도"];
+const SIDO_CAPITAL = ['서울특별시','인천광역시','경기도'];
+function sidoOptions(cur){ return '<option value="">시·도</option>' + SIDO_LIST.map(x=> `<option ${x===cur?'selected':''}>${x}</option>`).join(''); }
+function regionFromSido(sido){ return SIDO_CAPITAL.includes(sido) ? '수도권(서울/인천/경기)' : '수도권 외'; }
+/* 사업장 위치·업종 한 줄 표시: 보고서 상단과 중특 판단용 */
+function siteLocText(){
+  const one = (name, sido, sgg, ind, region)=> `${name}: ${[sido, sgg].filter(Boolean).join(' ') || (region||'')}${ind ? ' · '+ind : ''}`;
+  const main = one('메인', document.getElementById('mainSido').value, document.getElementById('mainSigungu').value.trim(), document.getElementById('mainIndustry').value.trim(), document.getElementById('bizRegion').value.startsWith('수도권(') ? '수도권' : '수도권 외');
+  const subs = state.extraBiz.map((b,i)=> one(b.name || `서브${i+1}`, b.sido||'', (b.sigungu||'').trim(), (b.industry||'').trim(), (b.bizRegion||'').startsWith('수도권(') ? '수도권' : '수도권 외'));
+  return [main].concat(subs).join('  /  ');
+}
 /* 소기업 자동 판정: 사업장 매출 합산 ≤ 업종별 기준이면 소기업, 넘으면 중기업 → 메인·서브 모두 같은 규모(사업자 단위 판정).
    감면율은 사업장별 소재지로 따로: 중기업이면 수도권 사업장은 감면 배제(0%), 수도권 외는 15%(도소매·의료업 5%) */
 function applySmeAuto(){
@@ -1819,7 +1834,7 @@ function renderExtraBizList(){
     imRowInc: list.map(b=> `<td class="sub-col auto" id="xbInc_${b.id}">${won(b.income)}</td>`),
     imRowSum: list.map(b=> `<td class="sub-col" id="xbSum_${b.id}">${won(b.income)}</td>`),
     imRowDil: list.map(b=> `<td class="sub-col im-set"><select onchange="updateExtraBiz('${b.id}','dilCat',Number(this.value))"><option value="1500000000" ${b.dilCat===1500000000?'selected':''}>1호 · 15억원</option><option value="750000000" ${b.dilCat===750000000?'selected':''}>2호 · 7.5억원</option><option value="500000000" ${b.dilCat===500000000?'selected':''}>3호 · 5억원</option></select></td>`),
-    imRowSet: list.map(b=> `<td class="sub-col im-set">${coopOn() ? `<select onchange="updateExtraBiz('${b.id}','owner',this.value)" title="이 서브 사업소득의 귀속"><option value="all" ${(!b.owner||b.owner==='all')?'selected':''}>귀속: 공동(지분 안분)</option>${state.coop.partners.map(p=> `<option value="${p.id}" ${b.owner===p.id?'selected':''}>귀속: ${escAttr(p.name||'-')}</option>`).join('')}</select>` : ''}${sel(b.id,'bizType',BIZ_TYPE_OPTIONS,b.bizType)}${sel(b.id,'bizSize',['소기업','중기업'],b.bizSize)}${sel(b.id,'bizRegion',['수도권(서울/인천/경기)','수도권 외'],b.bizRegion)}</td>`)
+    imRowSet: list.map(b=> `<td class="sub-col im-set"><select onchange="updateExtraBiz('${b.id}','sido',this.value,true); if(this.value) updateExtraBiz('${b.id}','bizRegion',regionFromSido(this.value),true); renderExtraBizList(); renderAll();">${sidoOptions(b.sido||'')}</select><input type="text" placeholder="시·군·구" value="${escAttr(b.sigungu||'')}" onchange="updateExtraBiz('${b.id}','sigungu',this.value)"><input type="text" placeholder="업종(코드)" value="${escAttr(b.industry||'')}" onchange="updateExtraBiz('${b.id}','industry',this.value)">${coopOn() ? `<select onchange="updateExtraBiz('${b.id}','owner',this.value)" title="이 서브 사업소득의 귀속"><option value="all" ${(!b.owner||b.owner==='all')?'selected':''}>귀속: 공동(지분 안분)</option>${state.coop.partners.map(p=> `<option value="${p.id}" ${b.owner===p.id?'selected':''}>귀속: ${escAttr(p.name||'-')}</option>`).join('')}</select>` : ''}${sel(b.id,'bizType',BIZ_TYPE_OPTIONS,b.bizType)}${sel(b.id,'bizSize',['소기업','중기업'],b.bizSize)}${sel(b.id,'bizRegion',['수도권(서울/인천/경기)','수도권 외'],b.bizRegion)}</td>`)
   };
   Object.keys(cells).forEach(rid=>{
     const row = document.getElementById(rid);
@@ -2742,8 +2757,8 @@ function renderAll(){
     { const h = document.getElementById('smeSalesHint'); if (h){ try {
         const t = smeSalesTotal(); const a = SME_AUTO;
         const rateOf = (biz, region)=> (reductionRateFor(biz, document.getElementById('bizSize').value, region, bizLongOn())*100).toFixed(0)+'%';
-        const sites = [{ n:'메인', region: document.getElementById('bizRegion').value, biz: document.getElementById('bizType').value }].concat(state.extraBiz.map((b,i)=> ({ n: b.name || '서브'+(i+1), region: b.bizRegion, biz: b.bizType })));
-        const siteTxt = sites.map(x=> `${esc(x.n)} ${x.region.startsWith('수도권(')?'수도권':'수도권 외'} ${rateOf(x.biz, x.region)}`).join(' · ');
+        const sites = [{ n:'메인', region: document.getElementById('bizRegion').value, biz: document.getElementById('bizType').value, loc: [document.getElementById('mainSido').value, document.getElementById('mainSigungu').value].filter(Boolean).join(' ') }].concat(state.extraBiz.map((b,i)=> ({ n: b.name || '서브'+(i+1), region: b.bizRegion, biz: b.bizType, loc: [b.sido, b.sigungu].filter(Boolean).join(' ') })));
+        const siteTxt = sites.map(x=> `${esc(x.n)}${x.loc?'('+esc(x.loc)+')':''} ${x.region.startsWith('수도권(')?'수도권':'수도권 외'} ${rateOf(x.biz, x.region)}`).join(' · ');
         h.innerHTML = (a ? `매출 합산 <b>${won(a.total)}원</b> ${a.total<=a.lim?'≤':'>'} 기준 ${won(a.lim)}원 → <b style="color:${a.size==='소기업'?'#2E6B4F':'#9E3B33'};">${a.size}</b>` : (state.extraBiz.length ? `소기업 판정 매출(사업장 합산) <b>${won(t.total)}원</b>` : ''))
           + `<br>사업장별 감면율: ${siteTxt}` + ((a && a.size==='중기업' && sites.some(x=> x.region.startsWith('수도권('))) ? ' <b style="color:#9E3B33;">— 수도권 중기업 사업장은 감면 배제</b>' : '');
       } catch(e){ h.innerHTML=''; } } }
@@ -3230,7 +3245,7 @@ function renderIncomePreview(s){
   othInput.disabled = othAuto;
   if (othAuto) othInput.value = fmtMoney(othExp);
   set('imBizRev', won(s.sales));               set('imBizExp', won(s.sales - s.mainBizIncome)); set('imBizInc', won(s.mainBizIncome));
-  set('imBizSet', '메인 설정(STEP 1) · ' + (startupOn()?'창업감면율 ':'감면율 ') + document.getElementById('rateDisplay').textContent);
+  set('imBizSet', '메인 설정(STEP 1) · ' + (startupOn()?'창업감면율 ':'감면율 ') + document.getElementById('rateDisplay').textContent + (()=>{ const l = [document.getElementById('mainSido').value, document.getElementById('mainSigungu').value.trim()].filter(Boolean).join(' '); const ind = document.getElementById('mainIndustry').value.trim(); return (l||ind) ? ' · ' + [l, ind].filter(Boolean).join(' · ') : ''; })());
   state.extraBiz.forEach(b=>{ set('xbInc_'+b.id, won(b.income)); set('xbSum_'+b.id, won(b.income)); });
   set('imRentInc', won(s.rentalIncomeRaw));
   set('imWageExp', won(s.wageDeduction));      set('imWageInc', won(s.wageIncome));
@@ -4071,11 +4086,11 @@ function renderSmeCard(sc){
     ${state.extraBiz.length ? (()=>{
       const size0 = document.getElementById('bizSize').value;
       const det = s1.coop ? [] : (s1.bizReductionDetail || []);
-      const rows = [{ n:'메인 사업장', biz: bizType, size: size0, region }].concat(state.extraBiz.map((b,i)=> ({ n: b.name || `서브${i+1}`, biz: b.bizType, size: b.bizSize, region: b.bizRegion })));
+      const rows = [{ n:'메인 사업장', biz: bizType, size: size0, region, loc: [document.getElementById('mainSido').value, document.getElementById('mainSigungu').value].filter(Boolean).join(' '), ind: document.getElementById('mainIndustry').value }].concat(state.extraBiz.map((b,i)=> ({ n: b.name || `서브${i+1}`, biz: b.bizType, size: b.bizSize, region: b.bizRegion, loc: [b.sido, b.sigungu].filter(Boolean).join(' '), ind: b.industry||'' })));
       return `<li><b>사업장이 둘 이상이고 소재지가 다른 경우</b> — 소기업·중기업은 사업자 단위(매출 합산)로 한 번 판정하고, 감면율은 <b>사업장마다 그 소재지 기준</b>으로 따로 적용합니다(개인사업자). 감면액 = 산출세액 × 사업장별 소득 비율 × 그 사업장 감면율, 감면 한도 1억원은 합산 1회.
-        <table class="sme-tbl"><tr><th>사업장</th><th>소재지</th><th>규모</th><th>감면율</th><th>소득 비율</th></tr>
+        <table class="sme-tbl"><tr><th>사업장</th><th>업종</th><th>소재지</th><th>규모</th><th>감면율</th><th>소득 비율</th></tr>
         ${rows.map((x,i)=>{ const d = det[i]; const rt = reductionRateFor(x.biz, x.size, x.region, long);
-          return `<tr><td>${esc(x.n)}</td><td>${x.region.startsWith('수도권(')?'수도권':'수도권 외'}</td><td>${x.size}</td><td>${(rt*100).toFixed(1)}%${rt===0 && x.size==='중기업' && x.region.startsWith('수도권(') ? ' (수도권 중기업 배제)' : ''}</td><td>${d ? (d.share*100).toFixed(1)+'%' : '-'}</td></tr>`; }).join('')}
+          return `<tr><td>${esc(x.n)}</td><td>${esc(x.ind||'-')}</td><td>${x.loc?esc(x.loc)+' · ':''}${x.region.startsWith('수도권(')?'수도권':'수도권 외'}</td><td>${x.size}</td><td>${(rt*100).toFixed(1)}%${rt===0 && x.size==='중기업' && x.region.startsWith('수도권(') ? ' (수도권 중기업 배제)' : ''}</td><td>${d ? (d.share*100).toFixed(1)+'%' : '-'}</td></tr>`; }).join('')}
         </table></li>`; })() : ''}
     <li><b>이 사업장</b> — ${N}년 추정 매출 <b>${won(s1.sales)}원</b> · 설정: ${size} · ${region} · ${bizType}${long?' · 장수성실중소기업':''} → 적용 감면율 <b>${(rate*100).toFixed(1)}%</b>${rate===0?' (감면대상 업종이 아니거나 수도권 중기업)':''}</li>
     <li><b>장수성실중소기업(감면율 110%)</b> — ① 과세연도 개시일 현재 같은 업종 10년 이상 계속 경영 ② 해당 과세연도 종합소득금액 1억원 이하 ③ 성실사업자 요건(신용카드·현금영수증 가맹, 복식부기 또는 간편장부 기장 신고, 사업용계좌 신고·사용 등) 충족. 세 요건을 모두 갖추면 감면율의 110% 적용</li>
@@ -4541,6 +4556,7 @@ function renderReport(sc){
       return `기준일자: ${bd ? bd.replace(/-/g,'.') : '-'}` + (od ? ` · 개업연월일: ${od.replace(/-/g,'.')}` : '') + ` · 귀속연도${gi? " "+gi.trim() : ""}: ${document.getElementById('taxPeriod').value}`;
     })();
 
+  { const el = document.getElementById('repSites'); if (el) el.textContent = '사업장 · ' + siteLocText(); }
   const t = buildTrendData(s1);
   const {N,N1,N2} = getYears();
 
@@ -4736,6 +4752,8 @@ document.querySelectorAll('[id$="_py"],[id$="_py2"]').forEach(el=> el.addEventLi
 document.getElementById('openDate').addEventListener('change', renderAll);
 document.getElementById('incEstimateDetail').addEventListener('change', e=>{ state.incEstimateDetail = e.target.checked; renderAll(); });
 document.getElementById('smeLimit').addEventListener('change', ()=>{ renderAll(); });
+document.getElementById('mainSido').addEventListener('change', e=>{ if (e.target.value){ document.getElementById('bizRegion').value = regionFromSido(e.target.value); } renderAll(); });
+['mainSigungu','mainIndustry'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
 ['redKind','startupRate','insMode','insPension','evCmpOn','alphaTblOn','siteRateOn','empOn','stepSaveOn','plReviewOn'].forEach(id=> document.getElementById(id).addEventListener('change', renderAll));
 document.getElementById('otherIncomeSeparate').addEventListener('change', renderAll);
 document.getElementById('otherExpAuto').addEventListener('change', renderAll);
