@@ -1820,7 +1820,7 @@ function addExtraBiz(){
   state.extraBiz.push({
     id:'biz'+extraBizSeq, name:'',
     bizType: BIZ_TYPE_OPTIONS[1], bizSize:'소기업', bizRegion:'수도권 외',
-    sales:0, expense:0, income:0, dilCat:750000000
+    sales:0, expense:0, income:0, dilCat:(Number((document.getElementById('diligentBizCategory')||{}).value)||750000000)
   });
   renderExtraBizList();
   renderAll();
@@ -1834,6 +1834,8 @@ function updateExtraBiz(id, field, value, skipRender){
   const b = state.extraBiz.find(x=>x.id===id);
   if (!b) return;
   b[field] = value;
+  // 사업장 표(STEP 1)에서 바꾼 설정(성실신고 업종·감면 업종·규모·소재지 등)을 STEP 3 서브 열에도 바로 반영
+  if (!skipRender && ['dilCat','bizType','bizSize','bizRegion','sido','sigungu','industry','owner'].includes(field)){ try { renderExtraBizList(); } catch(e){} }
   if (!skipRender) renderAll();
 }
 /* 서브 사업장 금액 입력: 소득금액 = 총수입 - 필요경비 */
