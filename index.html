@@ -4079,7 +4079,11 @@ function renderPLReview(sc){
   const welfareIns = Math.min(num('evWelfareIns'), welfareRaw);   // 복리후생비 계정에 분개된 4대보험료 → 보험료로 재분류
   const welfare = welfareRaw - welfareIns;
   const insur = sum(it=> isInsuranceItem(it.name)) + welfareIns;
-  const laborCore = salary + retire + daily + free;
+  // 3.3% 사업소득: 인건비 계정이 없고 지급수수료 등에 섞여 있으면 STEP 2-1 원천세 신고액(사업소득, 연환산)으로 보완
+  const bizEvAnn = Math.round(num('evBizInc') * mult);
+  const freeExtra = Math.max(bizEvAnn - free, 0);
+  const freeHome = items.filter(it=> nm(it, ['지급수수료','외주','용역','수수료'])).sort((a,b)=> b.amt-a.amt)[0];
+  const laborCore = salary + retire + daily + free + freeExtra;
   const laborAll = laborCore + welfare + insur;
   const welfareRate = laborCore>0 ? welfare/laborCore*100 : null;
 
@@ -4109,7 +4113,7 @@ function renderPLReview(sc){
       <div class="plr-item">
         <div class="plr-h"><span>① 인건비</span><span class="amt">${won(laborAll)}원 <small>(매출 대비 ${pct(laborAll,sales)})</small></span></div>
         <table class="plr-tbl">
-          ${row('직원급여·상여', salary, pct(salary,sales))}${retire?row('퇴직급여', retire, pct(retire,sales)):''}${daily?row('일용직(잡급)', daily, pct(daily,sales)):''}${free?row('프리랜서·외주 용역', free, pct(free,sales)):''}
+          ${row('근로소득 <small style="color:var(--sub);">(4대보험 직원 급여·상여)</small>', salary, pct(salary,sales))}${row('일용직', daily, pct(daily,sales))}${row('프리랜서 <small style="color:var(--sub);">(3.3% 사업소득)</small>' + (freeExtra ? `<br><small style="color:var(--sub);">${free?'인건비 계정 '+won(free)+' + ':''}${freeHome?esc(freeHome.name)+' 등':'기타 계정'}에 포함분 ${won(freeExtra)} (원천세 신고액 연환산)</small>` : ''), free + freeExtra, pct(free + freeExtra,sales))}${retire?row('퇴직급여', retire, pct(retire,sales)):''}
           <tr class="sum"><td>인건비 소계</td><td>${won(laborCore)}</td><td>${pct(laborCore,sales)}</td></tr>
           ${row('복리후생비', welfare, (welfareRate!==null? '인건비의 '+welfareRate.toFixed(1)+'%' : '-'))}${insur?row('4대보험 사업주부담', insur, pct(insur,sales)):''}
         </table>
