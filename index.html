@@ -3741,12 +3741,19 @@ function buildPLCompare(sc){
       if (pt==null) return retInc(y);
       const adj = o ? (o.adjIn||0) - (o.adjOut||0) - (o.nol||0) : 0, oth = o ? (o.other||0) : 0;
       return pt + adj + oth; };
-    const diffs = [];
-    const incVals = cols.map((c,ci)=>{ if (c.type==='est') return c.sc.s.incomeTotal; if (c.type!=='past') return null;
-      const v = pastInc(c.year, ci), rv = retInc(c.year);
-      if (v!=null && rv!=null && Math.abs(v - rv) >= 1) diffs.push(`${c.year}년 신고서 ${won(rv)}과 ${won(v - rv)} 차이`);
-      return v; });
-    push('strong', '종합소득금액', incVals, '과거 연도 = 당기순이익 + 세무조정 + 타소득합산' + (diffs.length ? ' · ⚠ ' + diffs.join(', ') : ' (신고서와 일치)') + ' · 아래 %는 매출 대비');
+    const incVals = cols.map((c,ci)=> c.type==='est' ? c.sc.s.incomeTotal : (c.type==='past' ? pastInc(c.year, ci) : null));
+    push('strong', '종합소득금액', incVals, '과거 연도 = 당기순이익 + 세무조정 + 타소득합산 · 아래 %는 매출 대비');
+    // 신고서 대사: 업로드한 신고서 PDF의 종합소득금액(없으면 STEP 1 입력값)과 보고서 금액 비교
+    const PP = state.pastPdf || {};
+    const retVal = y=> { const k = y===N-1 ? 1 : (y===N-2 ? 2 : null); if (!k) return null; return (PP[k] && PP[k].income!=null) ? PP[k].income : retInc(y); };
+    const retVals = cols.map(c=> c.type==='past' ? retVal(c.year) : null);
+    if (retVals.some(v=> v!=null)){
+      const src = cols.filter(c=> c.type==='past').map(c=>{ const k = c.year===N-1 ? 1 : 2; return `${c.year}년 ${PP[k] && PP[k].income!=null ? 'PDF' : '입력값'}`; }).join(', ');
+      push('item check', '신고서 종합소득금액', retVals, `신고서 금액 (${src})`);
+      const dv = cols.map((c,ci)=> (c.type==='past' && retVals[ci]!=null && incVals[ci]!=null) ? incVals[ci] - retVals[ci] : null);
+      const bad = dv.some(v=> v!=null && Math.abs(v)>=1);
+      rows.push({ cls:'item check '+(bad?'diff-bad':'diff-ok'), name:'차이 (보고서 − 신고서)', vals: dv, memo: bad ? '⚠ 0이 아니면 세무조정·타소득·신고 시 추가 경비(α) 입력을 확인하세요' : '✓ 신고서와 일치', section:'', fmt:'diff' });
+    }
     push('item', '월 종합소득금액', incVals.map(v=> v==null ? null : v/12), '종합소득금액 ÷ 12'); }
   { // 과거 연도: STEP 1 신고 결과 + STEP 4 전년·재작년 칸
     const {N} = getYears(); const P = { [N-1]: prevYearCol(), [N-2]: prevYearCol2() };
@@ -3761,10 +3768,10 @@ function buildPLCompare(sc){
   const head = `<tr><th>구분</th>${cols.map(c=> `<th class="${grp(c)}">${c.label}</th>`).join('')}<th style="text-align:left;">비고</th></tr>`;
   const alwaysShow = ['매출액','매출원가','매출총이익','판매비와 관리비','영업이익','당기순이익(소득세 차감전)','종합소득금액','총부담세액 예상','실납부세액 예상'];
   const estIdx = cols.map((c,i)=> c.type!=='past' ? i : -1).filter(i=> i>=0);
-  const noPct = ['월 종합소득금액','총부담세액 예상','기납부세액(중간예납·원천징수)','실납부세액 예상','세무조정','타소득합산','부족경비 (α · 신고 시 추가 경비)','↳ 서브 사업장 부족경비(α)'];
+  const noPct = ['신고서 종합소득금액','차이 (보고서 − 신고서)','월 종합소득금액','총부담세액 예상','기납부세액(중간예납·원천징수)','실납부세액 예상','세무조정','타소득합산','부족경비 (α · 신고 시 추가 경비)','↳ 서브 사업장 부족경비(α)'];
   const body = rows.filter(r=> {
     if (r.name==='매출 확인') return false; // 내부 검산용 행은 보고서에서 제외
-    if (!(alwaysShow.includes(r.name) || r.vals.some(v=> v))) return false;
+    if (!(alwaysShow.includes(r.name) || r.vals.some(v=> v) || (r.fmt==='diff' && r.vals.some(v=> v!=null)))) return false;
     // 매출 세부 과목은 당해연도 금액이 모두 0이면(매출을 합계로 직접 추정) 생략
     if (r.cls==='item' && r.section==='rev' && estIdx.every(i=> !r.vals[i])) return false;
     return true;
@@ -3772,6 +3779,7 @@ function buildPLCompare(sc){
     const tds = r.vals.map((v,ci)=>{
       const sv = salesVals[ci];
       if (v==null) return `<td class="v ${grp(cols[ci])}"></td>`;
+      if (r.fmt==='diff') return `<td class="v ${grp(cols[ci])}">${Math.abs(v)<1 ? '<b style="color:#1b7a3a;">✓ 일치</b>' : `<b style="color:#c0392b;">${won(v)}</b>`}</td>`;
       if (r.fmt==='pct') return `<td class="v ${grp(cols[ci])}"><b>${(v*100).toFixed(1)}%</b></td>`;
       if (v===0 && !alwaysShow.includes(r.name)) return `<td class="v ${grp(cols[ci])}"><span class="z">-</span></td>`;
       const pct = (showPct && sv && !noPct.includes(r.name)) ? `<span class="pc">${(v/sv*100).toFixed(1)}%</span>` : '';
