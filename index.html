@@ -670,6 +670,7 @@ table.emp-table td.dim{color:#bbb;}
 .past-mode{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:4px 0 8px;font-size:12.5px;} .past-mode label{display:flex;align-items:center;gap:4px;font-weight:600;color:var(--navy);} .past-mode input{width:auto;}
 .up-status{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;} .up-status .chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid #d8cfb8;background:#fff;color:var(--sub);} .up-status .chip.ok{background:#E8F4EC;border-color:#9CC8AA;color:#2E6B4F;font-weight:600;}
 .up-sub{font-size:13px;font-weight:700;color:var(--navy);margin:14px 0 6px;}
+input.money-input.pdf-filled{background:#E3F0FB !important;border-color:#8DB8DE !important;color:#1F4E79;} .pdf-legend{display:inline-block;width:14px;height:12px;background:#E3F0FB;border:1px solid #8DB8DE;border-radius:3px;vertical-align:-1px;margin:0 3px;}
 .past-pdf-btns.step2-pdf{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:0;} .step2-pdf .upload-box{border-color:#BCD3E8;background:#F7FAFD;} .step2-pdf .step2-pdf-note{grid-column:1/-1;font-size:11.5px;color:var(--sub);margin-top:-4px;}
 .step4-pdf{background:#F7F9FC;border:1px dashed #BCD3E8;border-radius:8px;padding:8px 10px;}
 .past-pdf-btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px;} .past-pdf-btns .card-up{font-size:12.5px;padding:4px 12px;}
@@ -978,7 +979,7 @@ table.emp-table td.dim{color:#bbb;}
   <!-- STEP 4: 세무조정 · 소득공제 · 세액공제 · 시나리오 입력 (사무소 엑셀 "세액예상" 시트 순서) -->
   <div class="card">
     <h2><span class="step-no">4</span><span class="yN">N</span>년 세무조정 · 소득공제 · 세액공제 · 시나리오 입력</h2>
-    <p class="hint">사무소 엑셀 양식(세액예상 시트)의 순서대로 입력합니다. 해당 없는 항목은 0으로 두세요. <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 칸은 STEP 2에서 신고서 PDF를 올리면 자동으로 채워지고, PDF가 없으면 직접 입력합니다.</p>
+    <p class="hint">사무소 엑셀 양식(세액예상 시트)의 순서대로 입력합니다. 해당 없는 항목은 0으로 두세요. <span class="yN2">N-2</span>·<span class="yN1">N-1</span>년 칸은 STEP 2에서 신고서 PDF를 올리면 자동으로 채워지고, PDF가 없으면 직접 입력합니다. <span class="pdf-legend"></span>하늘색 칸 = PDF에서 채운 값(그 외 칸은 직접 입력).</p>
 
     <div class="step-subhead first">가감금액 (세무조정)</div>
     <table class="income-matrix vform">
@@ -1033,13 +1034,14 @@ table.emp-table td.dim{color:#bbb;}
       </tbody>
     </table>
 
-    <div class="step-subhead">과거 신고서 세액 <span style="font-weight:400;color:var(--sub);font-size:12px;">(과거 연도는 계산하지 않고 신고서 금액 그대로 표시 — 결정세액은 STEP 1 과거 신고 결과)</span></div>
+    <div class="step-subhead">과거 신고서 세액 (종합소득세·지방소득세·농어촌특별세) <span style="font-weight:400;color:var(--sub);font-size:12px;">(과거 연도는 계산하지 않고 신고서 금액 그대로 표시 — 결정세액은 STEP 1 과거 신고 결과)</span></div>
     <table class="income-matrix vform">
       <thead><tr><th>항목</th><th class="py"><span class="yN2">N-2</span>년 신고<br><small>재작년(비교용)</small></th><th class="py"><span class="yN1">N-1</span>년 신고<br><small>작년 신고서 값(비교용)</small></th><th><span class="yN">N</span>년</th><th>비고</th></tr></thead>
       <tbody>
         <tr><th>과세표준</th><td class="py"><input type="text" inputmode="decimal" class="money-input" id="taxBaseIn_py2" value="0"></td><td class="py"><input type="text" inputmode="decimal" class="money-input" id="taxBaseIn_py" value="0"></td><td class="auto" style="color:var(--sub);">자동 계산</td><td class="memo">신고서 금액</td></tr>
         <tr><th>산출세액</th><td class="py"><input type="text" inputmode="decimal" class="money-input" id="calcTaxIn_py2" value="0"></td><td class="py"><input type="text" inputmode="decimal" class="money-input" id="calcTaxIn_py" value="0"></td><td class="auto" style="color:var(--sub);">자동 계산</td><td class="memo">신고서 금액</td></tr>
         <tr><th>지방소득세 결정세액</th><td class="py"><input type="text" inputmode="decimal" class="money-input" id="localIn_py2" value="0"></td><td class="py"><input type="text" inputmode="decimal" class="money-input" id="localIn_py" value="0"></td><td class="auto" style="color:var(--sub);">자동 계산</td><td class="memo">신고서 금액</td></tr>
+        <tr><th>농어촌특별세 결정세액</th><td class="py"><input type="text" inputmode="decimal" class="money-input" id="ruralIn_py2" value="0"></td><td class="py"><input type="text" inputmode="decimal" class="money-input" id="ruralIn_py" value="0"></td><td class="auto" style="color:var(--sub);">자동 계산</td><td class="memo">STEP 1 과거 신고 결과의 농특세와 같은 값</td></tr>
       </tbody>
     </table>
 
@@ -2703,7 +2705,7 @@ function renderStartupInfo(){
   box.innerHTML = lines.map(x=> '· '+x).join('<br>');
 }
 function renderAll(){
-  try{ renderUploadStatus(); } catch(e){}
+  try{ renderUploadStatus(); syncRural(); } catch(e){}
   try{
     updateYearLabels();
     const rate = mainRedRate();
@@ -3004,6 +3006,22 @@ function renderPastPdf(){
   // 업로드한 곳(STEP 1 또는 STEP 4) 아래에만 표시
   boxes.forEach(b=> b.innerHTML = (b === (state.pastPdfAt||boxes[0])) ? html : '');
 }
+/* PDF로 채운 칸은 하늘색으로 표시 — 직원이 PDF에 없는 항목(직접 입력할 칸)을 구분하도록. 직접 고치면 표시가 사라진다 */
+/* 농특세: STEP 1 과거 신고 결과(pastRural1·2)와 STEP 4 과거 신고서 세액(ruralIn_py·_py2)을 같은 값으로 */
+[['pastRural1','ruralIn_py'],['pastRural2','ruralIn_py2']].forEach(([a,b])=>{
+  const A = document.getElementById(a), B = document.getElementById(b); if (!A || !B) return;
+  A.addEventListener('input', ()=>{ B.value = A.value; }); B.addEventListener('input', ()=>{ A.value = B.value; A.dispatchEvent(new Event('input', {bubbles:true})); });
+});
+function syncRural(){ [['pastRural1','ruralIn_py'],['pastRural2','ruralIn_py2']].forEach(([a,b])=>{ const A=document.getElementById(a), B=document.getElementById(b); if (A && B && document.activeElement!==B) B.value = A.value || '0'; }); }
+function markPdfFilled(ids){
+  state.pdfFilled = Array.from(new Set((state.pdfFilled||[]).concat(ids)));
+  applyPdfFilled();
+}
+function applyPdfFilled(){
+  document.querySelectorAll('.pdf-filled').forEach(el=> el.classList.remove('pdf-filled'));
+  (state.pdfFilled||[]).forEach(id=>{ const el = document.getElementById(id); if (el) el.classList.add('pdf-filled'); });
+}
+document.addEventListener('input', e=>{ const el = e.target; if (el && el.classList && el.classList.contains('pdf-filled') && e.isTrusted){ el.classList.remove('pdf-filled'); state.pdfFilled = (state.pdfFilled||[]).filter(x=> x!==el.id); } }, true);
 function fillPastFromPdf(k){
   const r = (state.pastPdf||{})[k]; if (!r) return;
   const sfx = k===1 ? '_py' : '_py2';
@@ -3014,26 +3032,28 @@ function fillPastFromPdf(k){
   const hasExisting = watch.some(id=> cur(id));
   // 이미 입력한 값이 있으면: 확인 = PDF 값으로 덮어쓰기, 취소 = 비어 있는 칸만 채우기
   const overwrite = !hasExisting || confirm('이미 입력된 값이 있습니다.\n\n[확인] PDF 값으로 덮어쓰기\n[취소] 비어 있는(0인) 칸만 채우기\n\n※ 소득공제·세액공제는 항목별로 입력한 합계가 PDF 합계와 같으면 항목별 입력을 그대로 둡니다.');
-  const set = (id, v)=>{ const el = document.getElementById(id); if (!el || v==null || isNaN(v)) return; if (!overwrite && cur(id)) return; el.value = fmtMoney(v); };
+  const filled = [];
+  const set = (id, v)=>{ const el = document.getElementById(id); if (!el || v==null || isNaN(v)) return; if (!overwrite && cur(id)) return; el.value = fmtMoney(v); filled.push(id); };
   // STEP 1 과거 신고 결과
   if (r.sales) set('pastSales'+k, r.sales);
   const biz = r.biz!=null ? r.biz : r.income;
   set('pastIncome'+k, biz);
   if (r.income!=null && r.biz!=null) set('pastOther'+k, Math.max(r.income - r.biz, 0));
-  set('pastTax'+k, r.decided); set('pastRural'+k, r.ruralDecided || 0);
+  set('pastTax'+k, r.decided); set('pastRural'+k, r.ruralDecided || 0); set('ruralIn'+sfx, r.ruralDecided || 0);
   // 소득공제: 항목별 입력 합계가 PDF 합계와 같으면 유지, 아니면(덮어쓰기일 때) 합계를 '소득공제(인적공제 등)'에
   const dedSum = dedIds.reduce((a,id)=> a + cur(id), 0);
   const pvo = k===1 ? prevYearCol() : prevYearCol2();   // 노란우산 한도 적용 후 합계도 비교
   const dedKeep = r.deduction!=null && (Math.abs(dedSum - r.deduction) < 1 || (pvo && Math.abs((pvo.dedTotal||0) - r.deduction) < 1));
-  if (!dedKeep && r.deduction!=null && (overwrite || !dedSum)){ dedIds.forEach((id,i)=>{ const el=document.getElementById(id); if (el) el.value = i===0 ? fmtMoney(r.deduction) : '0'; }); }
+  if (!dedKeep && r.deduction!=null && (overwrite || !dedSum)){ dedIds.forEach((id,i)=>{ const el=document.getElementById(id); if (el){ el.value = i===0 ? fmtMoney(r.deduction) : '0'; filled.push(id); } }); }
   // 세액감면+세액공제: 같은 방식으로 '기타 세액공제'에
   const crPdf = (r.reduction||0) + (r.credit||0);
   const crSum = crIds.reduce((a,id)=> a + cur(id), 0);
   const crKeep = Math.abs(crSum - crPdf) < 1;
-  if (!crKeep && (overwrite || !crSum)){ crIds.forEach(id=>{ const el=document.getElementById(id); if (el) el.value = '0'; }); const el = document.getElementById('otherCredit'+sfx); if (el) el.value = fmtMoney(crPdf); }
+  if (!crKeep && (overwrite || !crSum)){ crIds.forEach(id=>{ const el=document.getElementById(id); if (el){ el.value = '0'; filled.push(id); } }); const el = document.getElementById('otherCredit'+sfx); if (el){ el.value = fmtMoney(crPdf); filled.push('otherCredit'+sfx); } }
   set('taxBaseIn'+sfx, r.taxBase); set('calcTaxIn'+sfx, r.calcTax); set('localIn'+sfx, r.localDecided);
   set('penalty'+sfx, r.penalty||0); set('penaltyLocal'+sfx, r.penaltyLocal||0);
   const mid = r.midterm||0; set('midterm'+sfx, mid); set('withhold'+sfx, Math.max((r.prepaid||0) - mid, 0)); set('withholdLocal'+sfx, r.prepaidLocal||0);
+  markPdfFilled(filled);
   renderAll();
   const y = k===1 ? getYears().N1 : getYears().N1-1;
   alert(`${y}년 신고서 값을 ${overwrite?'덮어썼습니다':'빈 칸에만 채웠습니다'}.` + (dedKeep ? '\n· 소득공제: 항목별 입력 합계가 PDF와 같아 그대로 두었습니다.' : (overwrite||!dedSum ? '\n· 소득공제: PDF 합계를 「소득공제(인적공제 등)」에 넣었습니다 — 항목별로 나누려면 직접 고치세요.' : '')) + (crKeep ? '\n· 세액공제: 항목별 입력 합계가 PDF와 같아 그대로 두었습니다.' : (overwrite||!crSum ? '\n· 세액감면·공제: 합계를 「기타 세액공제」에 넣었습니다.' : '')));
@@ -4824,7 +4844,7 @@ function saveWork(){
     closing: (typeof closingSaveExtra === 'function') ? closingSaveExtra() : null,
     fields, touched, extraBizSeq,
     state:{ years:state.years, extraBiz:state.extraBiz, rawDetail:state.rawDetail, adj:state.adj,
-            confirmed:state.confirmed, incEstimateDetail:state.incEstimateDetail, showPct:state.showPct, coop:state.coop, laborMap:state.laborMap, emp:state.emp }
+            confirmed:state.confirmed, pdfFilled:state.pdfFilled||[], incEstimateDetail:state.incEstimateDetail, showPct:state.showPct, coop:state.coop, laborMap:state.laborMap, emp:state.emp }
   };
   const safe = s=> String(s||'').replace(/[\\/:*?"<>|]/g,'').trim();
   const name = reportFileBase() + '_작업파일.json';
@@ -4870,6 +4890,7 @@ function loadWork(data){
   state.adj = st.adj || {};
   state.confirmed = st.confirmed || {};
   state.incEstimateDetail = st.incEstimateDetail !== false;
+  state.pdfFilled = st.pdfFilled || []; setTimeout(applyPdfFilled, 0);
   { const c = document.getElementById('incEstimateDetail'); if (c) c.checked = state.incEstimateDetail; }
   state.showPct = st.showPct !== false;
   state.laborMap = st.laborMap || {};
