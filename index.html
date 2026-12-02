@@ -3366,7 +3366,7 @@ function buildPLCompare(sc){
     const pv = id=>{ const el = document.getElementById(id); return (el && el.value!=='') ? unfmtMoney(el.value) : null; };
     const {N} = getYears();
     const pastInc = y=> { const k = y===N-1 ? '1' : (y===N-2 ? '2' : null); if (!k) return null; const b = pv('pastIncome'+k), o = pv('pastOther'+k); return (b==null && o==null) ? null : (b||0) + (o||0); };
-    push('strong', '종합소득금액', cols.map(c=> c.type==='est' ? c.sc.s.incomeTotal : (c.type==='past' ? pastInc(c.year) : null)), '과거 연도는 신고서 기준(사업 + 타소득)'); }
+    push('strong', '종합소득금액', cols.map(c=> c.type==='est' ? c.sc.s.incomeTotal : (c.type==='past' ? pastInc(c.year) : null)), '과거 연도는 신고서 기준(사업 + 타소득) · 아래 %는 매출 대비'); }
   push('item', '월 종합소득금액', estOnly(x=> x.s.incomeTotal/12));
   push('strong', '총부담세액 예상', estOnly(x=> x.s.totalBurden), '소득세+지방소득세+농특세');
   push('item', '기납부세액(중간예납·원천징수)', estOnly(x=> x.s.prepaid));
@@ -3377,7 +3377,7 @@ function buildPLCompare(sc){
   const head = `<tr><th>구분</th>${cols.map(c=> `<th class="${grp(c)}">${c.label}</th>`).join('')}<th style="text-align:left;">비고</th></tr>`;
   const alwaysShow = ['매출액','매출원가','매출총이익','판매비와 관리비','영업이익','당기순이익(소득세 차감전)','종합소득금액','총부담세액 예상','실납부세액 예상'];
   const estIdx = cols.map((c,i)=> c.type!=='past' ? i : -1).filter(i=> i>=0);
-  const noPct = ['월 종합소득금액','총부담세액 예상','기납부세액(중간예납·원천징수)','실납부세액 예상','세무조정','타소득합산','종합소득금액','부족경비 (α · 신고 시 추가 경비)','↳ 서브 사업장 부족경비(α)'];
+  const noPct = ['월 종합소득금액','총부담세액 예상','기납부세액(중간예납·원천징수)','실납부세액 예상','세무조정','타소득합산','부족경비 (α · 신고 시 추가 경비)','↳ 서브 사업장 부족경비(α)'];
   const body = rows.filter(r=> {
     if (r.name==='매출 확인') return false; // 내부 검산용 행은 보고서에서 제외
     if (!(alwaysShow.includes(r.name) || r.vals.some(v=> v))) return false;
