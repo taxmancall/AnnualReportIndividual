@@ -866,7 +866,7 @@ table.emp-table td.dim{color:#bbb;}
       <tr><td class="ev-l">기타금액</td><td><input type="text" inputmode="decimal" class="money-input" id="evOther" value="0"></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evOther_py" value="0"></td><td class="ev-n">위하고 집계의 기타 합계. 비워 두면 <b>장부 경비 − 적격증빙</b>으로 자동 계산 (<span id="evOtherAuto">0</span>)</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;">↳ 복리후생비 계정에 포함된 4대보험료</td><td><input type="text" inputmode="decimal" class="money-input" id="evWelfareIns" value="0"></td><td class="ev-n">위하고 전표상 건강·장기요양·고용·산재보험(직원분·대표 본인분)이 <b>복리후생비</b>로 분개된 금액. 증빙 불요 경비로 집계하고, 복리후생비 10% 검토에서도 제외. 국민연금(세금과공과)·계정명이 '건강보험' 등인 경우는 자동 집계되므로 입력하지 않음</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">↳ 증빙 불요 경비</td><td id="evAutoNonEv" style="text-align:right;color:var(--sub);">0</td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evNonEv_py" value="0" title="전년 증빙 불요 경비(감가상각·4대보험·세금과공과·보험료·퇴직급여·이자 등). 비워 두면 전년 손익에서 자동"><div id="evNonEvPyAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-n" id="evAutoNonEvList">감가상각비·4대보험·세금과공과·보험료·퇴직급여·이자 등 — 손익계산서에서 자동</td></tr>
-      <tr><td class="ev-l" style="padding-left:22px;color:#b45309;">↳ 적격증빙 외 경비(α)</td><td id="evAutoAlpha" style="text-align:right;color:#b45309;font-weight:700;">0</td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evAlpha_py" value="0" title="전년 신고에 들어간 α. 0이면 전년 기타 − 증빙 불요로 자동"><div id="evAlphaPyAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-n">기타 − 증빙 불요 = 증빙 없이 신고 경비에 들어간 금액(α). 전년 칸은 직접 넣거나 비워 두면 자동 — 보고서에서 <b>α를 빼면 실제 소득률</b>을 전년과 비교합니다</td></tr>
+      <tr><td class="ev-l" style="padding-left:22px;color:#b45309;">↳ 적격증빙 외 경비(α)</td><td style="text-align:right;color:#b45309;font-weight:700;"><span id="evAutoAlpha">0</span><div id="evAlphaNeg" style="font-size:10.5px;font-weight:400;color:var(--sub);"></div></td><td class="ev-py"><input type="text" inputmode="decimal" class="money-input" id="evAlpha_py" value="0" title="전년 신고에 들어간 α. 0이면 전년 기타 − 증빙 불요로 자동"><div id="evAlphaPyAuto" style="font-size:10.5px;color:var(--sub);text-align:right;"></div></td><td class="ev-n">기타 − 증빙 불요 = 증빙 없이 신고 경비에 들어간 금액(α). 전년 칸은 직접 넣거나 비워 두면 자동 — 보고서에서 <b>α를 빼면 실제 소득률</b>을 전년과 비교합니다</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">※ 재고 증감(기초·기말)</td><td id="evAutoInv" style="text-align:right;color:var(--sub);">0</td><td class="ev-n" id="evAutoInvNote">기말재고 증가분은 매입 세금계산서를 받았어도 당기 경비 아님 → 기타가 음수가 될 수 있음(정상)</td></tr>
       <tr id="evRestRow" style="display:none;"><td class="ev-l" style="padding-left:22px;color:#9E3B33;">↳ 확인 필요 차이</td><td id="evAutoRest" style="text-align:right;color:#9E3B33;font-weight:700;">0</td><td class="ev-n" id="evAutoRestNote">기타 − 증빙 불요 − 재고 변동. 입력한 증빙·자동 집계로 설명되지 않는 금액 → 아래 후보 확인</td></tr>
       <tr><td class="ev-l" style="padding-left:22px;color:var(--sub);">※ 임시계정(장부 과목)</td><td id="evAutoTemp" style="text-align:right;color:#9E3B33;font-weight:700;">0</td><td class="ev-n" id="evAutoTempList">임시계정·가지급금 등 — 손익계산서에서 자동 · 카드·통장 등 위 증빙 유형에 이미 포함된 금액이라 합계에 더하지 않음 · 개인 지출 의심</td></tr>
@@ -3859,7 +3859,7 @@ function evidenceStats(){
   pv.nonEvAuto = nonEvFromRaw(N-1);
   pv.nonEv = num('evNonEv_py') || pv.nonEvAuto;
   pv.alphaAuto = pv.bucket - pv.nonEv;   // 적격증빙 + 증빙불요 외 경비(α) — 전년 신고에 들어간 '알파'
-  pv.alpha = num('evAlpha_py') || pv.alphaAuto;
+  pv.alpha = num('evAlpha_py') || Math.max(pv.alphaAuto, 0);
   pv.pretax = yP['Ⅰ. 매출액']!=null ? (yP['Ⅰ. 매출액']||0) - (yP['Ⅱ. 매출원가']||0) - (yP['Ⅳ. 판매비와 관리비']||0) + (yP['Ⅵ. 영업외수익']||0) - (yP['Ⅶ. 영업외비용']||0) : null;
   pv.sales = yP['Ⅰ. 매출액'] || 0;
   pv.has = pv.qualified > 0 || num('evAlpha_py') > 0;
@@ -3919,7 +3919,9 @@ function renderEvidenceHint(){
   const e = evidenceStats();
   const st = (id,v)=>{ const el=document.getElementById(id); if (el) el.textContent = v; };
   st('evTotalCell', won(e.total)); st('evBookCell', won(e.bookExp)+'원'); st('evQualCell', won(e.qualified)+'원'); st('evCardNet', won(e.ev.card)+'원');
-  st('evAutoAlpha', won(e.other)); st('evAlphaPyAuto', e.pv.qualified>0 && !num('evAlpha_py') ? '자동 '+won(e.pv.alphaAuto) : '');
+  st('evAutoAlpha', won(Math.max(e.other,0)));
+  { const el = document.getElementById('evAutoAlpha'); if (el) el.title = e.other<0 ? `적격증빙이 (장부 경비 − 증빙 불요)보다 ${won(-e.other)}원 많아 α는 0 — 증빙 불요 경비(보험료 등)를 카드로 결제해 카드 금액에도 들어갔거나, 증빙 중 경비가 아닌 지출이 섞였을 수 있습니다` : ''; }
+  st('evAlphaNeg', e.other<0 ? `증빙이 ${won(-e.other)}원 더 많음 → α 0 (보험료 등을 카드로 결제해 카드에도 포함됐는지 확인)` : ''); st('evAlphaPyAuto', e.pv.qualified>0 && !num('evAlpha_py') ? '자동 '+won(Math.max(e.pv.alphaAuto,0)) : '');
   st('evTotalPy', won(e.pv.other>0 ? e.pv.total : e.pv.book)); st('evBookPyAuto', e.pv.other>0 ? (e.pv.bookAuto ? '손익(매출원가+판관비) '+won(e.pv.bookAuto) : '') : (e.pv.bookAuto ? '기타 = 손익 경비 − 적격증빙 (자동)' : ''));
   st('evNonEvPyAuto', e.pv.nonEvAuto && !num('evNonEv_py') ? '자동 '+won(e.pv.nonEvAuto) : '');
   st('evAutoNonEv', won(e.nonEv)); st('evAutoInv', '비교 제외'); st('evAutoTemp', won(e.temp)); st('evOtherAuto', won(e.bookExp - e.qualified)+'원');
@@ -3983,7 +3985,7 @@ function evidenceReviewHTML(sc){
   const pyVal = r0=> r0.startsWith('신용카드') ? P.card : pyOf[r0];
   const chgCell = (cur, py, inv)=> { if (!py) return '-'; const c = ann(cur)/py - 1; return `<span class="${(inv?c>=0.2:c<=-0.2)?'ev-dn':((inv?c<=-0.2:c>=0.2)?'ev-up':'')}">${c>=0?'+':''}${(c*100).toFixed(0)}%</span>`; };
   const ppCell = (cur, py, inv)=> { if (!(e.bookExp>0 && P.book>0)) return '-'; const d = (cur/e.bookExp - (py||0)/P.book)*100; return `<span class="${(inv?d>=5:d<=-5)?'ev-dn':((inv?d<=-5:d>=5)?'ev-up':'')}">${d>=0?'+':''}${d.toFixed(1)}%p</span>`; };
-  const alphaRow = cmp ? (()=>{ const cur = e.other; const pa = P.alpha;
+  const alphaRow = cmp ? (()=>{ const cur = Math.max(e.other,0); const pa = P.alpha;
       return `<tr class="ev-alpha"><td>↳ 그중 <b>적격증빙 외 경비(α)</b> = 기타 − 증빙 불요</td><td>${won(cur)}</td><td>${pct(cur, e.bookExp)}</td><td>${won(ann(cur))}</td><td>${won(pa)}</td><td>${pct(pa, P.book)}</td><td>${chgCell(cur, pa, true)}</td><td>${ppCell(cur, pa, true)}</td></tr>`; })() : '';
   const cmpRows = cmp ? rows.map(r=> { const py = (r[2]==='s'||r[2]==='s2') ? null : pyVal(r[0]);
       return `<tr${r[2]==='s'?' style="color:#9E3B33;font-size:11.5px;"':(r[2]==='s2'?' style="color:var(--sub);font-size:11.5px;"':'')}><td>${r[0]}</td><td>${won(r[1])}</td><td>${pct(r[1], e.bookExp)}</td><td>${(r[2]==='s'||r[2]==='s2')?'':won(ann(r[1]))}</td><td>${py==null?'':won(py)}</td><td>${py==null?'':pct(py, P.book)}</td><td>${py==null?'':chgCell(r[1], py, r[2]==='n')}</td><td>${py==null?'':ppCell(r[1], py, r[2]==='n')}</td></tr>` + (r[2]==='s2' ? alphaRow : ''); }).join('') : '';
