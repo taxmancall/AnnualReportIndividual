@@ -2310,6 +2310,7 @@ function renderAdjPanel(){
       ${secRow('Ⅵ. 영업외수익')}${itemRows('Ⅵ. 영업외수익')}
       ${secRow('Ⅶ. 영업외비용')}${itemRows('Ⅶ. 영업외비용')}
       ${calcRow('Ⅷ. 소득세 차감전 이익', sum.actual.pretax, sum.final.pretax)}
+      ${(()=>{ const ta = num('adjIn') - num('adjOut') - num('nol'); if (Math.abs(ta) < 1) return ''; return `<tr><td colspan="7" style="text-align:right;font-size:12px;color:#B3541E;padding:6px 10px;">※ STEP 3·보고서의 메인 사업소득금액 = 위 소득세 차감전 이익 ${won(sum.final.pretax)} ${ta>0?'+':'−'} STEP 4 세무조정(가산 − 차감 − 이월결손금) ${won(Math.abs(ta))} = <b>${won(sum.final.pretax + ta)}</b></td></tr>`; })()}
     </table>
     </div>
     <div class="actions" style="margin-top:12px;align-items:center;">
@@ -3612,7 +3613,7 @@ function renderIncomePreview(s){
   const othInput = document.getElementById('otherIncomeExpense');
   othInput.disabled = othAuto;
   if (othAuto) othInput.value = fmtMoney(othExp);
-  set('imBizRev', won(s.sales));               set('imBizExp', won(s.sales - s.mainBizIncome)); set('imBizInc', won(s.mainBizIncome));
+  set('imBizRev', won(s.sales));               set('imBizExp', won(s.sales - s.mainBizIncome)); { const el = document.getElementById('imBizInc'); if (el) el.innerHTML = won(s.mainBizIncome) + (Math.abs(s.taxAdj||0) >= 1 ? `<div style="font-size:10.5px;color:#B3541E;font-weight:400;line-height:1.4;">당기순이익 ${won(s.pretax)}<br>${s.taxAdj>0?'+':'−'} 세무조정 ${won(Math.abs(s.taxAdj))} (STEP 4)</div>` : `<div style="font-size:10.5px;color:var(--sub);font-weight:400;">= 당기순이익(세무조정 없음)</div>`); }
   set('imBizSet', '메인 설정(STEP 1) · ' + (startupOn()?'창업감면율 ':'감면율 ') + document.getElementById('rateDisplay').textContent + (()=>{ const l = [document.getElementById('mainSido').value, document.getElementById('mainSigungu').value.trim()].filter(Boolean).join(' '); const ind = document.getElementById('mainIndustry').value.trim(); return (l||ind) ? ' · ' + [l, ind].filter(Boolean).join(' · ') : ''; })());
   state.extraBiz.forEach(b=>{ set('xbInc_'+b.id, won(b.income)); set('xbSum_'+b.id, won(b.income)); });
   set('imRentInc', won(s.rentalIncomeRaw));
