@@ -4251,7 +4251,22 @@ function buildTaxTableCore(sc, pv, collect){
   h += row('', '매출(메인 사업장)', s=> won(s.sales), '연간 추정 매출', pv&&pv.sales);
   h += row('', '경비(메인 사업장)', s=> won(s.sales - s.pretax), '매출 − 당기순이익 (매출원가·판관비 등, 부족경비 포함)');
   h += row('', '당기순이익(메인 사업장)', s=> won(s.pretax), '연간 추정 손익 − 부족경비');
-  h += row('', '가감금액', s=> won(s.taxAdj + s.otherMerged), '세무조정 + 타소득합산', pv&&(pv.adj||null));
+  h += row('', '가감금액 합계', s=> won(s.taxAdj + s.otherMerged), '아래 항목 합계 (세무조정 + 서브 사업장 + 타소득)', pv&&(pv.adj||null));
+  { // 가감금액 내역: 세무조정 · 서브 사업장별 소득금액 · 임대·근로·연금·기타·금융소득
+    const sub = t=> `<span style="padding-left:14px;color:var(--sub);">↳ ${t}</span>`;
+    const {N1} = getYears(); const pk = pv ? (pv.year===N1 ? 1 : 2) : null;
+    const pvAdj = pv ? ((pv.adjIn||0) - (pv.adjOut||0) - (pv.nol||0)) : null;
+    if (any(s=> s.taxAdj, pvAdj)) h += row('', sub('세무조정 (가산 − 차감 − 이월결손금)'), s=> won(s.taxAdj), 'STEP 4 세무조정', pv ? pvAdj : undefined);
+    state.extraBiz.forEach((b,i)=>{
+      const nm = `사업_서브${i+1}${b.name ? ' (' + esc(b.name) + ')' : ''} 소득금액`;
+      const pvv = pk && b['pyI'+pk]!=null && b['pyI'+pk]!=='' ? Number(b['pyI'+pk]) : undefined;
+      h += row('', sub(nm), s=> won((s.extraBizIncomes||[])[i]||0), (b.sido||b.sigungu) ? esc(((b.sido||'') + ' ' + (b.sigungu||'')).trim()) : '', pvv);
+    });
+    [['rentalIncome','임대소득금액','부동산임대업 (결손은 통산 안 함)'],['wageIncome','근로소득금액','총급여 − 근로소득공제'],['pensionIncome','연금소득금액','총연금 − 연금소득공제'],
+     ['otherIncomeIncluded','기타소득금액','종합과세분'],['finIncluded','금융소득','2천만원 초과 시 종합과세']].forEach(([k,lab,memo])=>{
+      if (any(s=> s[k])) h += row('', sub(lab), s=> won(s[k]||0), memo);
+    });
+  }
   h += row('strong', '종합소득금액', s=> won(s.incomeTotal), pv ? `${pv.year}년은 신고서 사업소득금액${pv.other ? ' ' + won(pv.biz||0) + ' + 타소득금액 ' + won(pv.other) : ''}` : '', pv&&pv.income);
   h += row('', '마진율', s=> s.sales>0 ? (s.incomeTotal/s.sales*100).toFixed(1)+'%' : '-', '종합소득금액 ÷ 매출', pv&&pv.margin);
   h += row('', '소득공제(인적공제 등)', s=> won(s.dedBasic), '', pv&&pv.comboDeduction);
