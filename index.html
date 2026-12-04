@@ -1564,9 +1564,9 @@ function redMemoHtml(S){
   // 계산 내역: 산출세액 × (사업장 소득금액 ÷ 종합소득금액) × 감면율 — 근로·연금·임대 등 다른 소득이 있으면 분모(종합소득금액)에 포함되어 감면이 그만큼 줄어듦
   let calc = '';
   if (S && S.bizReductionDetail && S.bizReductionDetail.length && !S.coop){
-    const den = S.bizReductionDetail[0].share>0 ? Math.max(S.bizReductionDetail[0].income,0)/S.bizReductionDetail[0].share : null;
+    const d0 = S.bizReductionDetail.find(d=> d.share>0); const den = d0 ? d0.redIncome/d0.share : null;
     calc = `<div style="margin-top:4px;padding-top:4px;border-top:1px dashed #ddd;font-size:10.5px;line-height:1.5;color:#555;">산출세액 ${won(S.calcTax)} × 소득비율 × 감면율` +
-      S.bizReductionDetail.map((d,i)=> `<br>· ${i===0 ? (state.extraBiz.length?'메인':'사업') : esc(state.extraBiz[i-1].name || `서브${i}`)}: ${won(Math.max(d.income,0))}${den?` ÷ ${won(den)}`:''} = ${(d.share*100).toFixed(1)}% × ${pct(d.rate)} = <b>${won(d.amt)}</b>`).join('') +
+      S.bizReductionDetail.map((d,i)=> `<br>· ${i===0 ? (state.extraBiz.length?'메인':'사업') : esc(state.extraBiz[i-1].name || `서브${i}`)}: ${d.lossCut>0 ? `(${won(d.income)} − 결손 통산 ${won(d.lossCut)})` : won(Math.max(d.income,0))}${den?` ÷ ${won(den)}`:''} = ${(d.share*100).toFixed(1)}% × ${pct(d.rate)} = <b>${won(d.amt)}</b>`).join('') +
       (S.smeGross < S.bizReductionDetail.filter(d=> d.kind==='sme').reduce((a,d)=> a+d.amt,0) - 1 ? `<br>· §7 한도 적용 → ${won(S.smeGross)}` : '') +
       (S.minTaxExcluded>0 ? `<br>· 최저한세로 ${won(S.minTaxExcluded)} 배제` : '') + `</div>`;
   }
@@ -2633,9 +2633,16 @@ function computeTax(inc, get){
   let reductionRaw = 0, startupRaw = 0;
   const stOn = startupOn(), mainRate = mainRedRate();
   const bizReductionDetail = [];
+  /* 감면사업장 결손금 통산: 감면 대상 사업장(감면율 > 0) 중 결손 사업장의 결손금은 소득이 난 감면 사업장의 소득금액에 비례해 나눠 뺀 뒤 감면소득으로 봄
+     (감면사업 결손금은 감면소득에서 전액 공제 — 재조특-167, 2009.2.13. · 조심2009구3246 · 서일46011-10977). 감면 대상이 아닌 사업장의 결손은 감면소득에서 빼지 않음 */
+  bizList.forEach(b=>{ b.rate = b.main ? mainRate : reductionRateFor(b.bizType, b.bizSize, b.bizRegion, long); });
+  const redLoss = bizList.filter(b=> b.rate>0 && b.income<0).reduce((a,b)=> a - b.income, 0);
+  const redProfit = bizList.filter(b=> b.rate>0 && b.income>0).reduce((a,b)=> a + b.income, 0);
   bizList.forEach(b=>{
-    const share = ratioDenom>0 ? Math.max(b.income,0)/ratioDenom : 0;
-    const rate = b.main ? mainRate : reductionRateFor(b.bizType, b.bizSize, b.bizRegion, long);
+    const lossCut = (b.rate>0 && b.income>0 && redProfit>0) ? Math.min(redLoss, redProfit) * b.income/redProfit : 0;
+    const redIncome = Math.max(b.income,0) - lossCut;
+    const share = ratioDenom>0 ? redIncome/ratioDenom : 0;
+    const rate = b.rate; b.lossCut = lossCut; b.redIncome = redIncome;
     const amt = calcTax * share * rate;
     if (b.main && stOn) startupRaw += amt; else reductionRaw += amt;
     bizReductionDetail.push({...b, share, rate, amt, kind: (b.main && stOn) ? 'startup' : 'sme'});
@@ -5819,8 +5826,12 @@ function xlBuildTax(ws, ctx, who){
     { k:'rate', label:'(×) 세율', f:(c,R)=> `IF(${R('taxBase')}<=0,0,VLOOKUP(${R('taxBase')},${rate.range},2,TRUE))`, v:s=> s.rate, nf:'0%', pv:'f', pvF:(R)=> `IF(${R('taxBase')}<=0,0,VLOOKUP(${R('taxBase')},${rate.range},2,TRUE))`, note:'소득세법 §55 (세율표 시트)' },
     { k:'calcTax', label:'산출세액', f:(c,R)=> TF(R('taxBase')), v:s=> s.calcTax, st:'tot', pv:'in', pvV:pv&&(pv.calcTax||0), note:'금융소득 2천만원 초과 시 비교과세' + (pv?` · ${N1}년은 신고서 금액`:'') },
     { k:'denom', label:'감면 안분 기준 소득', f:(c,R)=> `MAX(${R('biz')},0)+${R('otherSum')}+IF(${I('fin')}>20000000,${I('fin')}-20000000,0)`, detail:true },
-    { k:'redRaw', label:'중소기업특별세액감면 §7 (한도 전)', f:(c,R,i)=> `IF(${R('denom')}>0,${R('calcTax')}*(MAX(${R('mainBiz')},0)*${I('rateMain')}*(1-${I('stOn')})+${subRedF(i)})/${R('denom')},0)`, detail:true, note:'산출세액 × 사업장별 소득비율 × 감면율' },
-    { k:'stRaw', label:'창업중소기업 세액감면 §6 (한도 전)', f:(c,R)=> `IF(${R('denom')}>0,${R('calcTax')}*MAX(${R('mainBiz')},0)*${I('rateMain')}*${I('stOn')}/${R('denom')},0)`, detail:true, note:'메인 사업장 소득비율 × 창업감면율' },
+    { k:'redF', label:'감면사업장 결손 통산 후 비율', f:(c,R,i)=>{ const inc = subs.length ? `${subIncCol(i)}*$C$${subStart}:$C$${subEnd}` : null; const rt = `$D$${subStart}:$D$${subEnd}`;
+        const P = `(IF(AND(${R('mainBiz')}>0,${I('rateMain')}>0),${R('mainBiz')},0)` + (inc ? `+SUMPRODUCT((${inc}>0)*(${rt}>0)*${inc})` : '') + ')';
+        const L = `(IF(AND(${R('mainBiz')}<0,${I('rateMain')}>0),-${R('mainBiz')},0)` + (inc ? `+SUMPRODUCT((${inc}<0)*(${rt}>0)*-(${inc}))` : '') + ')';
+        return `IF(${P}>0,MAX(${P}-${L},0)/${P},0)`; }, detail:true, pctFmt:true, note:'감면 사업장 중 결손 사업장의 결손금을 소득 사업장 소득금액에 비례해 차감 (재조특-167, 2009.2.13.)' },
+    { k:'redRaw', label:'중소기업특별세액감면 §7 (한도 전)', f:(c,R,i)=> `IF(${R('denom')}>0,${R('redF')}*${R('calcTax')}*(MAX(${R('mainBiz')},0)*${I('rateMain')}*(1-${I('stOn')})+${subRedF(i)})/${R('denom')},0)`, detail:true, note:'산출세액 × 사업장별 소득비율 × 감면율' },
+    { k:'stRaw', label:'창업중소기업 세액감면 §6 (한도 전)', f:(c,R)=> `IF(${R('denom')}>0,${R('redF')}*${R('calcTax')}*MAX(${R('mainBiz')},0)*${I('rateMain')}*${I('stOn')}/${R('denom')},0)`, detail:true, note:'메인 사업장 소득비율 × 창업감면율' },
     { k:'redGross', label:'감면 (한도 적용)', f:(c,R)=> `MIN(${R('redRaw')},MAX(100000000-${I('decreasedEmp')}*5000000,0))+MIN(${R('stRaw')},500000000)`, v:s=> s.reductionGross, detail:true, note:'§7 한도 1억원(감소인원×500만원 차감) · §6 한도 5억원' },
     { k:'stFree', label:'최저한세 적용 제외 감면 (창업감면 100%)', f:(c,R)=> `IF(AND(${I('stOn')}=1,${I('rateMain')}>=1),MIN(${R('stRaw')},500000000),0)`, v:s=> s.startupMinFree, detail:true },
     { k:'carryPool', label:'통합고용·사회보험료 세액공제 계', f:()=> `${I('empCredit')}+${I('empCreditCarry')}+${I('crSocial')}`, v:s=> s.empTotal + s.socialCredit, detail:true },
