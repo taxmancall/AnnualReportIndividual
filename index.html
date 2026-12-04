@@ -4257,7 +4257,8 @@ function buildTaxTableCore(sc, pv, collect){
   let h = `<thead><tr><th>구분</th>${pv ? `<th class="pv">${pv.year}년<br><span class="thsub">신고 결과</span></th>` : ''}${sc.map(x=> `<th>${x.key}안${extraHeadHtml(x.extra)}</th>`).join('')}<th style="text-align:left;">비고</th></tr></thead><tbody>`;
   h += row('', '매출(메인 사업장)', s=> won(s.sales), '연간 추정 매출', pv&&pv.sales);
   h += row('', '경비(메인 사업장)', s=> won(s.sales - s.pretax), '매출 − 당기순이익 (매출원가·판관비 등, 부족경비 포함)');
-  h += row('', '당기순이익(메인 사업장)', s=> won(s.pretax), '연간 추정 손익 − 부족경비');
+  const rtU = (v, base)=> base>0 ? `<div style="font-size:10.5px;color:${v<0?'#c0392b':'#8A909A'};">${(v/base*100).toFixed(1)}%</div>` : '';
+  h += row('', '당기순이익(메인 사업장)', s=> won(s.pretax) + rtU(s.pretax, s.sales), '연간 추정 손익 − 부족경비 · 아래 %는 소득률(÷ 메인 매출)');
   h += row('', '가감금액 합계', s=> won(s.taxAdj + s.otherMerged), '아래 항목 합계 (세무조정 + 서브 사업장 + 타소득)', pv&&(pv.adj||null));
   { // 가감금액 내역: 세무조정 · 서브 사업장별 소득금액 · 임대·근로·연금·기타·금융소득
     const sub = t=> `<span style="padding-left:14px;color:var(--sub);">↳ ${t}</span>`;
@@ -4267,7 +4268,8 @@ function buildTaxTableCore(sc, pv, collect){
     state.extraBiz.forEach((b,i)=>{
       const nm = `사업_서브${i+1}${b.name ? ' (' + esc(b.name) + ')' : ''} 소득금액`;
       const pvv = pk && b['pyI'+pk]!=null && b['pyI'+pk]!=='' ? Number(b['pyI'+pk]) : undefined;
-      h += row('', sub(nm), s=> won((s.extraBizIncomes||[])[i]||0), (b.sido||b.sigungu) ? esc(((b.sido||'') + ' ' + (b.sigungu||'')).trim()) : '', pvv);
+      const pvS = pk && b['pyS'+pk] ? Number(b['pyS'+pk]) : 0;
+      h += row('', sub(nm), s=> won((s.extraBizIncomes||[])[i]||0) + rtU((s.extraBizIncomes||[])[i]||0, Number(b.sales)||0), ((b.sido||b.sigungu) ? esc(((b.sido||'') + ' ' + (b.sigungu||'')).trim()) + ' · ' : '') + '아래 %는 소득률(÷ 해당 사업장 매출)', pvv!==undefined ? won(pvv) + rtU(pvv, pvS) : undefined);
     });
     [['rentalIncome','임대소득금액','부동산임대업 (결손은 통산 안 함)'],['wageIncome','근로소득금액','총급여 − 근로소득공제'],['pensionIncome','연금소득금액','총연금 − 연금소득공제'],
      ['otherIncomeIncluded','기타소득금액','종합과세분'],['finIncluded','금융소득','2천만원 초과 시 종합과세']].forEach(([k,lab,memo])=>{
@@ -4275,7 +4277,7 @@ function buildTaxTableCore(sc, pv, collect){
     });
   }
   h += row('strong', '종합소득금액', s=> won(s.incomeTotal), pv ? `${pv.year}년은 신고서 사업소득금액${pv.other ? ' ' + won(pv.biz||0) + ' + 타소득금액 ' + won(pv.other) : ''}` : '', pv&&pv.income);
-  h += row('', '마진율', s=> s.sales>0 ? (s.incomeTotal/s.sales*100).toFixed(1)+'%' : '-', '종합소득금액 ÷ 매출', pv&&pv.margin);
+  h += row('', '소득률', s=> { const base = s.totalRevenue>0 ? s.totalRevenue : s.sales; return base>0 ? (s.incomeTotal/base*100).toFixed(1)+'%' : '-'; }, state.extraBiz.length ? '종합소득금액 ÷ 전체 매출(메인+서브)' : '종합소득금액 ÷ 매출', (()=>{ if (!pv) return undefined; const k = pv.year===getYears().N1 ? 1 : 2; const st = pastSiteTotal(k); const base = (st && st.sales>0) ? st.sales : pv.sales; return (base>0 && pv.income!=null) ? (pv.income/base*100).toFixed(1)+'%' : null; })());
   h += row('', '소득공제(인적공제 등)', s=> won(s.dedBasic), '', pv&&pv.comboDeduction);
   if (any(s=> s.dedPension, pv&&pv.pensionContrib)) h += row('', '국민연금 공제', s=> won(s.dedPension), '소득세법 §51의3', pv&&pv.pensionContrib);
   if (any(s=> s.yuPaid, pv&&pv.yellowUmbrella)) h += row('', '노란우산공제', s=> won(s.dedYellow) + (s.yuOver>0 ? `<br><span style="font-size:11px;color:var(--sub);">(납입 ${won(s.yuPaid)} · 한도 ${won(Math.min(s.yuLimit,s.yuCap))})</span>` : ''), '조특법 §86의3 · 납입액과 구간별 한도 중 적은 금액', pv&&(won(pv.dedYellow) + (pv.yellowUmbrella>pv.dedYellow ? `<br><span style="font-size:11px;color:var(--sub);">(납입 ${won(pv.yellowUmbrella)})</span>` : '')));
