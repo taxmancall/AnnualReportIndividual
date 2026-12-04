@@ -241,6 +241,7 @@ table.income-matrix.vform td.py input.pdf-filled,table.income-matrix.vform td.py
 .past-hub table.income-matrix{min-width:0;width:100%;background:#fff;}
 .past-hub tr.hub-sec th{background:#DDE8F3!important;color:var(--navy);text-align:left;font-size:12.5px;padding:6px 10px;}
 .past-hub td.memo{font-size:11.5px;color:var(--sub);}
+.im-rate-c{text-align:right;font-size:12.5px;}
 .legend-chip{display:inline-block;width:14px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px;border:1px solid;}
 table.income-matrix.vform td.memo{text-align:left;font-size:11.5px;color:var(--sub);}
 table.income-matrix.vform tbody th small{display:block;font-weight:400;color:var(--sub);font-size:10.5px;}
@@ -998,6 +999,13 @@ input.money-input.pdf-filled,input.money-input.pdf-match{background:#E3F0FB !imp
           <td class="auto" id="imPenInc">0</td>
           <td class="auto" id="imOthInc">0</td>
           <td class="auto" id="imFinInc">0</td></tr>
+        <tr id="imRowRate"><th>소득률<br><small>(소득금액 ÷ 총수입)</small></th>
+          <td class="auto im-rate-c" id="imBizRate">-</td>
+          <td class="auto im-rate-c" id="imRentRate">-</td>
+          <td class="auto im-rate-c" id="imWageRate">-</td>
+          <td class="auto im-rate-c" id="imPenRate">-</td>
+          <td class="auto im-rate-c" id="imOthRate">-</td>
+          <td class="auto im-rate-c" id="imFinRate">-</td></tr>
         <tr class="im-total" id="imRowSum"><th>종합소득 합산분</th>
           <td id="imBizSum">0</td><td id="imRentSum">0</td><td id="imWageSum">0</td><td id="imPenSum">0</td><td id="imOthSum">0</td><td id="imFinSum">0</td></tr>
         <tr id="imRowSet"><th>감면 설정<br><small>(조특법 §7)</small></th><td class="auto dim" id="imBizSet">-</td><td class="dim">-</td><td class="dim">-</td><td class="dim">-</td><td class="dim">-</td><td class="dim">-</td></tr>
@@ -1960,6 +1968,7 @@ function renderExtraBizList(){
     imRowMemo: list.map(b=> `<td class="sub-col"><textarea class="exp-memo" placeholder="경비 내역·특이사항" onchange="updateExtraBiz('${b.id}','memo',this.value)">${esc(b.memo||'')}</textarea></td>`),
     imRowEv: list.map(b=> `<td class="sub-col"><input type="text" inputmode="decimal" class="money-input" value="${b.evQual?fmtMoney(b.evQual):''}" placeholder="세금계산서·카드·인건비 등" oninput="updateExtraBiz('${b.id}','evQual',unfmtMoney(this.value),true)" onfocus="xbFocus(this)" onblur="xbBlur(this); renderAll();"></td>`),
     imRowInc: list.map(b=> `<td class="sub-col auto" id="xbInc_${b.id}">${won(b.income)}</td>`),
+    imRowRate: list.map(b=> `<td class="sub-col auto im-rate-c" id="xbRate_${b.id}">-</td>`),
     imRowSum: list.map(b=> `<td class="sub-col" id="xbSum_${b.id}">${won(b.income)}</td>`),
     imRowDil: list.map(b=> `<td class="sub-col im-set" style="font-size:12px;">${({1500000000:'1호 · 15억원',750000000:'2호 · 7.5억원',500000000:'3호 · 5억원'})[b.dilCat]||'-'}<br>${subChecked(b,'dilCat') ? '<small style="color:var(--sub);">(STEP 1 사업장 표)</small>' : '<small style="color:#E07B00;font-weight:700;">⚠ STEP 1 사업장 표에서 확인</small>'}</td>`),
     imRowSet: list.map(b=> `<td class="sub-col im-set">${coopOn() ? `<select onchange="updateExtraBiz('${b.id}','owner',this.value)" title="이 서브 사업소득의 귀속"><option value="all" ${(!b.owner||b.owner==='all')?'selected':''}>귀속: 공동(지분 안분)</option>${state.coop.partners.map(p=> `<option value="${p.id}" ${b.owner===p.id?'selected':''}>귀속: ${escAttr(p.name||'-')}</option>`).join('')}</select>` : ''}<div style="font-size:11.5px;color:var(--sub);line-height:1.45;">${esc([b.sido,b.sigungu].filter(Boolean).join(' ')||(b.bizRegion||''))}${b.industry?'<br>'+esc(b.industry):''}<br>${esc(b.bizType||'')} · ${esc(b.bizSize||'')}<br><small>설정은 STEP 1 사업장 표</small></div></td>`)
@@ -3626,6 +3635,16 @@ function renderIncomePreview(s){
   set('imBizRev', won(s.sales));               set('imBizExp', won(s.sales - s.mainBizIncome)); { const el = document.getElementById('imBizInc'); if (el) el.innerHTML = won(s.mainBizIncome) + (Math.abs(s.taxAdj||0) >= 1 ? `<div style="font-size:10.5px;color:#B3541E;font-weight:400;line-height:1.4;">당기순이익 ${won(s.pretax)}<br>${s.taxAdj>0?'+':'−'} 세무조정 ${won(Math.abs(s.taxAdj))} (STEP 4)</div>` : `<div style="font-size:10.5px;color:var(--sub);font-weight:400;">= 당기순이익(세무조정 없음)</div>`); }
   set('imBizSet', '메인 설정(STEP 1) · ' + (startupOn()?'창업감면율 ':'감면율 ') + document.getElementById('rateDisplay').textContent + (()=>{ const l = [document.getElementById('mainSido').value, document.getElementById('mainSigungu').value.trim()].filter(Boolean).join(' '); const ind = document.getElementById('mainIndustry').value.trim(); return (l||ind) ? ' · ' + [l, ind].filter(Boolean).join(' · ') : ''; })());
   state.extraBiz.forEach(b=>{ set('xbInc_'+b.id, won(b.income)); set('xbSum_'+b.id, won(b.income)); });
+  // 소득률 = 소득금액 ÷ 총수입 (마이너스면 빨강)
+  const rt = (inc, gross)=> (gross>0) ? `<span style="color:${inc<0?'#c0392b':'#1b7a3a'};font-weight:700;">${(inc/gross*100).toFixed(1)}%</span>` : '-';
+  const setH = (id, h)=>{ const el = document.getElementById(id); if (el) el.innerHTML = h; };
+  setH('imBizRate', rt(s.mainBizIncome, s.sales));
+  state.extraBiz.forEach(b=> setH('xbRate_'+b.id, rt(Number(b.income)||0, Number(b.sales)||0)));
+  setH('imRentRate', rt(s.rentalIncomeRaw, s.rentalGross));
+  setH('imWageRate', rt(s.wageIncome, s.wageGross));
+  setH('imPenRate', rt(s.pensionIncome, s.pensionGross));
+  setH('imOthRate', rt(s.otherIncomeAmt, s.otherGross));
+  setH('imFinRate', s.finGross>0 ? '100.0%' : '-');
   set('imRentInc', won(s.rentalIncomeRaw));
   set('imWageExp', won(s.wageDeduction));      set('imWageInc', won(s.wageIncome));
   set('imPenExp', won(s.pensionDeductionAmt)); set('imPenInc', won(s.pensionIncome));
