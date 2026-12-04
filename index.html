@@ -4263,15 +4263,15 @@ function buildTaxTableCore(sc, pv, collect){
   h += row('', '당기순이익(메인 사업장)', s=> won(s.pretax) + rtU(s.pretax, s.sales), '연간 추정 손익 − 부족경비 · 아래 %는 소득률(÷ 메인 매출)');
   h += row('', '가감금액 합계', s=> won(s.taxAdj + s.otherMerged), '아래 항목 합계 (세무조정 + 서브 사업장 + 타소득)', pv&&(pv.adj||null));
   { // 가감금액 내역: 세무조정 · 서브 사업장별 소득금액 · 임대·근로·연금·기타·금융소득
-    const sub = t=> `<span style="padding-left:14px;color:var(--sub);">↳ ${t}</span>`;
+    const sub = t=> `<span style="padding-left:10px;color:var(--sub);white-space:nowrap;">↳ ${t}</span>`;
     const {N1} = getYears(); const pk = pv ? (pv.year===N1 ? 1 : 2) : null;
     const pvAdj = pv ? ((pv.adjIn||0) - (pv.adjOut||0) - (pv.nol||0)) : null;
     if (any(s=> s.taxAdj, pvAdj)) h += row('', sub('세무조정 (가산 − 차감 − 이월결손금)'), s=> won(s.taxAdj), 'STEP 4 세무조정', pv ? pvAdj : undefined);
     state.extraBiz.forEach((b,i)=>{
-      const nm = `사업_서브${i+1}${b.name ? ' (' + esc(b.name) + ')' : ''} 소득금액`;
+      const nm = `사업 서브${i+1}${b.name ? ' · ' + esc(b.name) : ''}`;
       const pvv = pk && b['pyI'+pk]!=null && b['pyI'+pk]!=='' ? Number(b['pyI'+pk]) : undefined;
       const pvS = pk && b['pyS'+pk] ? Number(b['pyS'+pk]) : 0;
-      h += row('', sub(nm), s=> won((s.extraBizIncomes||[])[i]||0) + rtU((s.extraBizIncomes||[])[i]||0, Number(b.sales)||0), ((b.sido||b.sigungu) ? esc(((b.sido||'') + ' ' + (b.sigungu||'')).trim()) + ' · ' : '') + '아래 %는 소득률(÷ 해당 사업장 매출)', pvv!==undefined ? won(pvv) + rtU(pvv, pvS) : undefined);
+      h += row('', sub(nm), s=> won((s.extraBizIncomes||[])[i]||0) + rtU((s.extraBizIncomes||[])[i]||0, Number(b.sales)||0), ((b.sido||b.sigungu) ? esc(((b.sido||'') + ' ' + (b.sigungu||'')).trim()) + ' · ' : '') + '서브 사업장 소득금액 · %는 소득률', pvv!==undefined ? won(pvv) + rtU(pvv, pvS) : undefined);
     });
     [['rentalIncome','임대소득금액','부동산임대업 (결손은 통산 안 함)'],['wageIncome','근로소득금액','총급여 − 근로소득공제'],['pensionIncome','연금소득금액','총연금 − 연금소득공제'],
      ['otherIncomeIncluded','기타소득금액','종합과세분'],['finIncluded','금융소득','2천만원 초과 시 종합과세']].forEach(([k,lab,memo])=>{
