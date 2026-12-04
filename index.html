@@ -674,7 +674,7 @@ table.emp-table td.dim{color:#bbb;}
 .emp-up{color:#2E6B4F;font-weight:700;} .emp-dn{color:#9E3B33;font-weight:700;}
 #repEmp table{break-inside:avoid;}
 .step-save td,.step-save th{text-align:right;white-space:nowrap;} .step-save th{white-space:normal;} .step-save th:nth-child(3){min-width:58px;} .step-save td:first-child,.step-save th:first-child{text-align:left;}
-.step-save tr.step-rate-chg td{background:#FFF7E6;} .step-save .step-down{color:#9E3B33;font-size:10px;} .step-save td.save-pos{color:#2E6B4F;font-weight:700;} .ev-cmp td:not(:first-child),.ev-cmp th:not(:first-child){text-align:right;white-space:nowrap;} .ev-cmp tr.ev-alpha td{background:#FFF7E6;font-size:12px;} .ev-cmp .ev-dn{color:#9E3B33;font-weight:700;} .ev-cmp .ev-up{color:#2E6B4F;font-weight:700;}
+.step-save tr.step-scn td{background:#EAF4EC!important;border-top:2px solid #8CC09A;border-bottom:2px solid #8CC09A;font-weight:600;} .step-save tr.step-rate-chg td{background:#FFF7E6;} .step-save .step-down{color:#9E3B33;font-size:10px;} .step-save td.save-pos{color:#2E6B4F;font-weight:700;} .ev-cmp td:not(:first-child),.ev-cmp th:not(:first-child){text-align:right;white-space:nowrap;} .ev-cmp tr.ev-alpha td{background:#FFF7E6;font-size:12px;} .ev-cmp .ev-dn{color:#9E3B33;font-weight:700;} .ev-cmp .ev-up{color:#2E6B4F;font-weight:700;}
 .ev-list tr.ev-nesum td{border-top:1px dashed #d8cfb8;}
 .ev-list tr.ev-diff td{background:#FFF7E6;}
 .ev-list .ev-head th{font-size:11.5px;color:var(--sub);font-weight:600;background:none;} .print-opts{border:1px solid #d8cfb8;border-radius:10px;background:#FFFDF7;padding:10px 14px;margin:14px 0 6px;} .print-opts .po-title{font-weight:700;color:var(--navy);font-size:13px;margin-bottom:6px;} .print-opts .po-title span{font-weight:400;color:var(--sub);font-size:11.5px;margin-left:6px;} .print-opts .po-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 14px;} .print-opts label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink);margin:0;} .print-opts input{width:auto;}
@@ -5240,7 +5240,12 @@ function renderStepSave(s1, hasSavings){
   if (!(document.getElementById('stepSaveOn')||{checked:true}).checked){ sec.style.display='none'; return; }
   if (CLOSING){ sec.style.display='none'; return; }
   sec.style.display='';
-  const rows = stepSaveRows(), r0 = rows[0];
+  const stepRows = stepSaveRows(), r0 = stepRows[0];
+  // ②·③안(경비 조정이 있는 경우)을 소득금액(과세표준) 순서 자리에 끼워 넣음
+  const scRows = buildScenarios().slice(1).filter(x=> x.extra!==0).map(x=>{ const ins = scenarioInsurance(x.s);
+    const rate = x.s.coop ? x.s.partners.map(p=> ((p.rate||0)*100).toFixed(0)+'%').join(' / ') : ((x.s.rate||0)*100).toFixed(0)+'%';
+    return { scn:x.key, x:x.extra, income:x.s.incomeTotal, base:x.s.taxBase, rate, burden:x.s.totalBurden, health:ins.health, pension:ins.pension }; });
+  const rows = [r0].concat(stepRows.slice(1).concat(scRows).sort((a,b)=> (b.base - a.base) || (a.x - b.x)));
   const insOn = (document.getElementById('insMode')||{}).value !== 'none';
   const penOn = insOn && (document.getElementById('insPension')||{}).value === '1' && (document.getElementById('insMode')||{}).value === 'full';
   const pct = v=> (v*100).toFixed(1)+'%';
@@ -5248,11 +5253,13 @@ function renderStepSave(s1, hasSavings){
   let best = null;
   const body = rows.map((r,i)=>{
     const taxSave = r0.burden - r.burden, hSave = r0.health - r.health, pSave = r0.pension - r.pension, all = tot(r);
-    const stepAll = i ? all - tot(rows[i-1]) : 0, stepRate = stepAll / STEP_SAVE_UNIT;
+    // 1천만원당 절세율: 단계 행은 바로 앞 단계 대비, ②·③안 행은 ①안 대비 평균
+    const prevStep = (()=>{ for (let j=i-1; j>=0; j--) if (!rows[j].scn) return rows[j]; return r0; })();
+    const stepAll = i ? all - tot(prevStep) : 0, stepRate = r.scn ? (r.x ? all / r.x : 0) : stepAll / STEP_SAVE_UNIT;
     const rateChg = i && rows[i-1].rate !== r.rate;
-    if (i && (!best || stepRate > best.stepRate + 1e-9)) best = { x:r.x, stepRate };
-    return `<tr class="${i===0?'strong':''}${rateChg?' step-rate-chg':''}">
-      <td>${i===0 ? '①안 (추가 경비 없음)' : '+'+won(r.x)}</td>
+    if (i && !r.scn && (!best || stepRate > best.stepRate + 1e-9)) best = { x:r.x, stepRate };
+    return `<tr class="${i===0?'strong':''}${rateChg?' step-rate-chg':''}${r.scn?' step-scn':''}">
+      <td>${i===0 ? '①안 (추가 경비 없음)' : (r.scn ? `<b>${r.scn}안</b> (경비 ${r.x>0?'+':''}${won(r.x)})` : '+'+won(r.x))}</td>
       <td>${won(r.base)}</td>
       <td>${r.rate}${rateChg?' <span class="step-down">▼</span>':''}</td>
       <td>${won(r.burden)}</td>
@@ -5260,10 +5267,10 @@ function renderStepSave(s1, hasSavings){
       ${insOn ? `<td>${i ? won(hSave) : won(r.health)}</td>` : ''}
       ${penOn ? `<td>${i ? won(pSave) : won(r.pension)}</td>` : ''}
       ${insOn ? `<td class="save-all">${i ? won(all) : '-'}</td>` : ''}
-      <td>${i ? pct(stepRate) : '-'}</td>
+      <td>${i ? pct(stepRate) + (r.scn ? '<br><small style="color:var(--sub);">평균</small>' : '') : '-'}</td>
       <td>${i ? won(r.x - all) : '-'}</td></tr>`;
   }).join('');
-  const last = rows[rows.length-1], allMax = tot(last), taxMax = r0.burden - last.burden;
+  const last = stepRows[stepRows.length-1], allMax = tot(last), taxMax = r0.burden - last.burden;
   const chg = rows.some((r,i)=> i && rows[i-1].rate!==r.rate);
   sec.innerHTML = `<h2 class="c-purple"><span class="h2-badge">📉</span>${hasSavings?'4-1.':'4.'} 추가 경비 집행 시 실질 절세 효과 (①안 기준 · 1천만원 단위)</h2>
     <div class="rep-unit">(단위: 원 · 총부담세액 = 종합소득세 + 지방소득세 + 농어촌특별세${insOn?' · 보험료는 대표자 본인 연간 보험료':''})</div>
