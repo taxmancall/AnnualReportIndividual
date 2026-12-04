@@ -1565,7 +1565,9 @@ function redMemoHtml(S){
   let calc = '';
   if (S && S.bizReductionDetail && S.bizReductionDetail.length && !S.coop){
     const d0 = S.bizReductionDetail.find(d=> d.share>0); const den = d0 ? d0.redIncome/d0.share : null;
-    calc = `<div style="margin-top:4px;padding-top:4px;border-top:1px dashed #ddd;font-size:10.5px;line-height:1.5;color:#555;">산출세액 ${won(S.calcTax)} × 소득비율 × 감면율` +
+    calc = `<div style="margin-top:4px;padding-top:4px;border-top:1px dashed #ddd;font-size:10.5px;line-height:1.5;color:#555;">` + (()=>{ const D = S.bizReductionDetail.filter(d=> d.rate>0); const ri = D.reduce((a,d)=> a + (d.redIncome||0), 0), amt = D.reduce((a,d)=> a + d.amt, 0);
+        const rates = Array.from(new Set(D.filter(d=> d.redIncome>0).map(d=> pct(d.rate))));
+        return `<div style="background:#F3F7F4;border:1px solid #CFE3D5;border-radius:6px;padding:4px 6px;margin-bottom:4px;color:#222;"><b>총괄</b> (세무프로그램 감면대상세액계산자료와 대조)<br>산출세액 ${won(S.calcTax)}<br>감면대상 소득(결손 통산 후 합계) <b>${won(ri)}</b><br>종합소득금액 ${den?won(den):'-'}<br>감면율 ${rates.join(' · ')||'-'}<br>감면세액(한도 전) <b>${won(amt)}</b></div>`; })() + `<b>사업장별 내역</b> — 산출세액 ${won(S.calcTax)} × 소득비율 × 감면율` +
       S.bizReductionDetail.map((d,i)=> `<br>· ${i===0 ? (state.extraBiz.length?'메인':'사업') : esc(state.extraBiz[i-1].name || `서브${i}`)}: ${d.lossCut>0 ? `(${won(d.income)} − 결손 통산 ${won(d.lossCut)})` : won(Math.max(d.income,0))}${den?` ÷ ${won(den)}`:''} = ${(d.share*100).toFixed(1)}% × ${pct(d.rate)} = <b>${won(d.amt)}</b>`).join('') +
       (S.smeGross < S.bizReductionDetail.filter(d=> d.kind==='sme').reduce((a,d)=> a+d.amt,0) - 1 ? `<br>· §7 한도 적용 → ${won(S.smeGross)}` : '') +
       (S.minTaxExcluded>0 ? `<br>· 최저한세로 ${won(S.minTaxExcluded)} 배제` : '') + `</div>`;
