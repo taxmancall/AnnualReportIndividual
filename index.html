@@ -241,6 +241,7 @@ table.income-matrix.vform td.py input.pdf-filled,table.income-matrix.vform td.py
 .past-hub table.income-matrix{min-width:0;width:100%;background:#fff;}
 .past-hub tr.hub-sec th{background:#DDE8F3!important;color:var(--navy);text-align:left;font-size:12.5px;padding:6px 10px;}
 .past-hub td.memo{font-size:11.5px;color:var(--sub);}
+.bt-col{background:#EAF4EC!important;border-left:2px solid #8CC09A!important;}
 .im-rate-c{text-align:right;font-size:12.5px;}
 .legend-chip{display:inline-block;width:14px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px;border:1px solid;}
 table.income-matrix.vform td.memo{text-align:left;font-size:11.5px;color:var(--sub);}
@@ -1973,6 +1974,14 @@ function renderExtraBizList(){
     imRowDil: list.map(b=> `<td class="sub-col im-set" style="font-size:12px;">${({1500000000:'1호 · 15억원',750000000:'2호 · 7.5억원',500000000:'3호 · 5억원'})[b.dilCat]||'-'}<br>${subChecked(b,'dilCat') ? '<small style="color:var(--sub);">(STEP 1 사업장 표)</small>' : '<small style="color:#E07B00;font-weight:700;">⚠ STEP 1 사업장 표에서 확인</small>'}</td>`),
     imRowSet: list.map(b=> `<td class="sub-col im-set">${coopOn() ? `<select onchange="updateExtraBiz('${b.id}','owner',this.value)" title="이 서브 사업소득의 귀속"><option value="all" ${(!b.owner||b.owner==='all')?'selected':''}>귀속: 공동(지분 안분)</option>${state.coop.partners.map(p=> `<option value="${p.id}" ${b.owner===p.id?'selected':''}>귀속: ${escAttr(p.name||'-')}</option>`).join('')}</select>` : ''}<div style="font-size:11.5px;color:var(--sub);line-height:1.45;">${esc([b.sido,b.sigungu].filter(Boolean).join(' ')||(b.bizRegion||''))}${b.industry?'<br>'+esc(b.industry):''}<br>${esc(b.bizType||'')} · ${esc(b.bizSize||'')}<br><small>설정은 STEP 1 사업장 표</small></div></td>`)
   };
+  // 서브가 있으면 '사업소득 합계(메인+서브)' 열을 서브 오른쪽에 붙임 (값은 renderAll에서 채움)
+  if (list.length){
+    const T = (id, cls)=> `<td class="sub-col auto bt-col${cls?' '+cls:''}" id="${id}">-</td>`;
+    cells.imRowHead.push(`<th class="sub-col bt-col">사업소득<br>합계<div style="font-size:10.5px;font-weight:400;">(메인+서브)</div></th>`);
+    cells.imRowRev.push(T('btRev')); cells.imRowExp.push(T('btExp')); cells.imRowMemo.push('<td class="sub-col bt-col"></td>');
+    cells.imRowEv.push(T('btEv')); cells.imRowInc.push(T('btInc')); cells.imRowRate.push(T('btRate','im-rate-c')); cells.imRowSum.push(T('btSum'));
+    cells.imRowDil.push('<td class="sub-col bt-col"></td>'); cells.imRowSet.push('<td class="sub-col bt-col"></td>');
+  }
   Object.keys(cells).forEach(rid=>{
     const row = document.getElementById(rid);
     if (row && row.cells[1]) row.cells[1].insertAdjacentHTML('afterend', cells[rid].join(''));
@@ -3645,6 +3654,16 @@ function renderIncomePreview(s){
   setH('imPenRate', rt(s.pensionIncome, s.pensionGross));
   setH('imOthRate', rt(s.otherIncomeAmt, s.otherGross));
   setH('imFinRate', s.finGross>0 ? '100.0%' : '-');
+  // 사업소득 합계(메인 + 서브)
+  if (state.extraBiz.length){
+    const subS = state.extraBiz.reduce((a,b)=> a+(Number(b.sales)||0),0), subE = state.extraBiz.reduce((a,b)=> a+(Number(b.expense)||0),0);
+    const subI = state.extraBiz.reduce((a,b)=> a+(Number(b.income)||0),0), subEv = state.extraBiz.reduce((a,b)=> a+(Number(b.evQual)||0),0);
+    const tS = s.sales + subS, tI = s.mainBizIncome + subI;
+    setH('btRev', `<b>${won(tS)}</b>`); setH('btExp', `<b>${won(tS - tI)}</b>`);
+    const evM = document.getElementById('imBizEv'); const evMain = evM ? unfmtMoney(evM.textContent) : 0;
+    setH('btEv', (evMain || subEv) ? `<b>${won(evMain + subEv)}</b>` : '-');
+    setH('btInc', `<b>${won(tI)}</b>`); setH('btRate', rt(tI, tS)); setH('btSum', `<b>${won(s.bizIncomeTotal)}</b>`);
+  }
   set('imRentInc', won(s.rentalIncomeRaw));
   set('imWageExp', won(s.wageDeduction));      set('imWageInc', won(s.wageIncome));
   set('imPenExp', won(s.pensionDeductionAmt)); set('imPenInc', won(s.pensionIncome));
