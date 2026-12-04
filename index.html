@@ -1521,7 +1521,8 @@ function siteLocText(){
 function applySmeAuto(){
   const sel = document.getElementById('smeLimit'); const sz = document.getElementById('bizSize');
   const lim = sel ? Number(sel.value) : 0;
-  if (!lim){ sz.disabled = false; return null; }
+  // 기업규모(소기업·중기업)는 사업장을 합쳐 한 번 판정 → 직접 선택해도 서브 사업장 규모를 메인과 같게 맞춤
+  if (!lim){ sz.disabled = false; state.extraBiz.forEach(b=>{ b.bizSize = sz.value; }); return null; }
   let total = 0; try { total = smeSalesTotal().total; } catch(e){ return null; }
   const size = total <= lim ? '소기업' : '중기업';
   sz.value = size; sz.disabled = true;
@@ -1538,7 +1539,7 @@ function mainRedRate(){
 function mainRedLabel(){ return startupOn() ? '창업중소기업 세액감면' : '중소기업특별세액감면'; }
 function redLabelAll(){ return startupOn() ? (state.extraBiz.length ? '세액감면 (창업 §6 + 중특 §7)' : '창업중소기업 세액감면') : '중소기업특별세액감면'; }
 /* 세액표 비고: 사업장별 규모(소기업/중기업)·소재지·감면율(배제 포함) 표시 */
-function redMemoHtml(){
+function redMemoHtml(S){
   const pct = v=> (Math.round(v*1000)/10).toString().replace(/\.0$/,'') + '%';
   const one = (name, size, region, rate, isStartup)=>{
     const reg = (region||'').startsWith('수도권(') ? '수도권' : '수도권 외';
@@ -1550,7 +1551,16 @@ function redMemoHtml(){
   const long = bizLongOn();
   const lines = [ one(state.extraBiz.length ? '메인' : '', document.getElementById('bizSize').value, document.getElementById('bizRegion').value, mainRedRate(), startupOn()) ];
   state.extraBiz.forEach((b,i)=> lines.push(one(b.name || `서브${i+1}`, b.bizSize, b.bizRegion, reductionRateFor(b.bizType, b.bizSize, b.bizRegion, long), false)));
-  return lines.map(x=> x.replace(/^: /,'')).join('<br>') + (long && !startupOn() ? '<br>장수성실 ×110%' : '') + `<br><span class="dim">${redLawAll()}</span>`;
+  // 계산 내역: 산출세액 × (사업장 소득금액 ÷ 종합소득금액) × 감면율 — 근로·연금·임대 등 다른 소득이 있으면 분모(종합소득금액)에 포함되어 감면이 그만큼 줄어듦
+  let calc = '';
+  if (S && S.bizReductionDetail && S.bizReductionDetail.length && !S.coop){
+    const den = S.bizReductionDetail[0].share>0 ? Math.max(S.bizReductionDetail[0].income,0)/S.bizReductionDetail[0].share : null;
+    calc = `<div style="margin-top:4px;padding-top:4px;border-top:1px dashed #ddd;font-size:10.5px;line-height:1.5;color:#555;">산출세액 ${won(S.calcTax)} × 소득비율 × 감면율` +
+      S.bizReductionDetail.map((d,i)=> `<br>· ${i===0 ? (state.extraBiz.length?'메인':'사업') : esc(state.extraBiz[i-1].name || `서브${i}`)}: ${won(Math.max(d.income,0))}${den?` ÷ ${won(den)}`:''} = ${(d.share*100).toFixed(1)}% × ${pct(d.rate)} = <b>${won(d.amt)}</b>`).join('') +
+      (S.smeGross < S.bizReductionDetail.filter(d=> d.kind==='sme').reduce((a,d)=> a+d.amt,0) - 1 ? `<br>· §7 한도 적용 → ${won(S.smeGross)}` : '') +
+      (S.minTaxExcluded>0 ? `<br>· 최저한세로 ${won(S.minTaxExcluded)} 배제` : '') + `</div>`;
+  }
+  return lines.map(x=> x.replace(/^: /,'')).join('<br>') + (long && !startupOn() ? '<br>장수성실 ×110%' : '') + `<br><span class="dim">${redLawAll()}</span>` + calc;
 }
 function redLawAll(){ return startupOn() ? (state.extraBiz.length ? '조특법 §6(메인)·§7(서브)' : '조특법 §6') : '조특법 §7'; }
 /* 창업감면 기간: 창업 후 최초로 소득이 발생한 과세연도부터 5년(소득 미발생 시 창업 후 5년째 과세연도부터) — 개업연도 기준으로 몇 년차인지 안내 */
@@ -4203,7 +4213,7 @@ function buildTaxTableCore(sc, pv, collect){
   h += row('strong', '과세표준', s=> won(s.taxBase), sc[0].s.methodUsed + (pv ? ` · ${pv.year}년은 신고서 금액` : ''), pv&&pv.taxBase);
   h += row('', '(×) 세율', s=> s.rate==null ? '구성원별' : (s.rate*100).toFixed(0)+'%', '소득세법 §55', pv&&pv.rate55!=null ? (pv.rate55*100).toFixed(0)+'%' : (pv&&pv.coopSum ? '구성원별' : null));
   h += row('strong', '산출세액', s=> won(s.calcTax), '', pv&&pv.calcTax);
-  h += row('', redLabelAll(), s=> won(s.reduction), redMemoHtml());
+  h += row('', redLabelAll(), s=> won(s.reduction), redMemoHtml(sc && sc[0] ? sc[0].s : null));
   sc[0].s.creditItems.forEach((c,i)=>{
     const pvv = pv && c.id ? pv[c.id] : null;
     if (sc.some(x=> x.s.creditItems[i].amt) || pvv) h += row('', c.label, s=> won(s.creditItems[i].amt), '', pvv);
